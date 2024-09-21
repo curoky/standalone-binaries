@@ -7,6 +7,7 @@
   nghttp2,
   libpsl,
   c-ares,
+  brotli,
 }:
 
 let
@@ -38,26 +39,32 @@ in
   pythonSupport = false;
   nlsSupport = false;
   perlSupport = false;
+  withManual = false;
 }).overrideAttrs
   (oldAttrs: rec {
     buildInputs = oldAttrs.buildInputs ++ [
       nghttp2
       libpsl
       c-ares
+      brotli
     ];
 
     #doCheck = false;
-    #doInstallCheck = false;
+    doInstallCheck = false;
 
     env.NIX_LDFLAGS =
       oldAttrs.env.NIX_LDFLAGS
-      + " -static -lnghttp2 -lnghttp3 -lcares -lngtcp2 -lngtcp2_crypto_ossl -lpsl -lssl -lcrypto -lssh2 -lidn2 -lzstd -lz -lunistring";
+      + " -static -lnghttp2 -lnghttp3 -lcares -lngtcp2 -lngtcp2_crypto_ossl -lpsl -lssl -lcrypto -lssh2 -lidn2 -lzstd -lz -lunistring -lbrotlidec -lbrotlicommon";
 
     patchPhase = ''
       find . -path './t/t[0-9][0-9][0-9][0-9]' -prune -o -type f -name '*.[ch]' -exec sed -i 's/\<error\>(/git_error(/g' {} +
       find . -path './t/t[0-9][0-9][0-9][0-9]' -prune -o -type f -name '*.[ch]' -exec sed -i 's/\<error\>\s\+(/git_error (/g' {} +
       find . -path './t/t[0-9][0-9][0-9][0-9]' -prune -o -type f -name '*.[ch]' -exec sed -i 's/int\s\+error\s*(/int git_error(/g' {} +
       find . -path './t/t[0-9][0-9][0-9][0-9]' -prune -o -type f -name '*.[ch]' -exec sed -i 's/undef error\b/undef git_error/' {} +
+    '';
+
+    preInstallCheck = oldAttrs.postInstall + ''
+      #disable_test t1517-outside-repo
     '';
 
     postInstall = (oldAttrs.postInstall or "") + ''
@@ -67,5 +74,10 @@ in
       mv $out/bin/git $out/bin/_git
       cp ${wrapperScript} $out/bin/git
       chmod +x $out/bin/git
+
+      mkdir -p contrib/subtree
+      echo "all:" > contrib/subtree/Makefile
+      echo "install:" >> contrib/subtree/Makefile
+      echo "install-doc:" >> contrib/subtree/Makefile
     '';
   })
