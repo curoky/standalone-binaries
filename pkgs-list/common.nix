@@ -10,7 +10,9 @@
   };
   connect = { };
   findutils = { };
-  flac = { };
+  flac = {
+    output = "bin";
+  };
   flex = { };
   gawk = { };
   getopt = { };
@@ -121,6 +123,7 @@
   ripgrep = { };
   ruff = { };
   starship = { };
+  tokei = { };
   uv = { };
   yazi-unwrapped = {
     alias = "yazi";
