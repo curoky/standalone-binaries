@@ -145,7 +145,7 @@
             cmake_3_27_9 = defaultPkgsStatic.callPackage ./pkgs/patched/cmake_3_27_9.nix { };
             cmake_4_1_2 = defaultPkgsStatic.callPackage ./pkgs/patched/cmake_4_1_2.nix { };
             git = defaultPkgsStatic.callPackage ./pkgs/patched/git.nix { };
-            zellij = defaultPkgsStatic.callPackage ./pkgs/patched/zellij.nix { };
+            zellij = Pkgs2605Static.callPackage ./pkgs/patched/zellij.nix { };
 
             # podman
             gpgme = defaultPkgsStatic.callPackage ./pkgs/patched/gpgme.nix { };
@@ -249,7 +249,7 @@
               }
               ''
                 mkdir -p $out
-                cp -pRH ${drv}/* $out/ 2>/dev/null || true
+                cp -pRL ${drv}/* $out/ 2>/dev/null || true
                 chmod -R u+w $out
 
                 bash $builderScript $out
