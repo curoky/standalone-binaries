@@ -10,4 +10,7 @@
   shellcheck = {
     version = "25.11";
   };
+  uv = {
+    version = "25.11";
+  };
 }
