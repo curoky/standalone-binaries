@@ -23,6 +23,7 @@
   tmux = { };
   nixfmt = { };
   shellcheck = { };
+  nil = { };
 
   # s6 = { };
   # s6-rc = { };
@@ -45,9 +46,9 @@
     output = [ "bin" ];
   };
   skalibs = { };
-  execline = {
-    output = [ "bin" ];
-  };
+  # execline = {
+  #   output = [ "bin" ];
+  # };
 
   # go pkgs
   bazelisk = { };

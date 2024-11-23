@@ -123,7 +123,7 @@
             curl = defaultPkgsStatic.callPackage ./pkgs/wrapped/curl.nix { };
             file = defaultPkgsStatic.callPackage ./pkgs/wrapped/file.nix { };
             makeself = defaultPkgsStatic.callPackage ./pkgs/wrapped/makeself.nix { };
-            zsh = Pkgs2511Static.callPackage ./pkgs/wrapped/zsh.nix { };
+            zsh = defaultPkgsStatic.callPackage ./pkgs/wrapped/zsh.nix { };
             autoconf = defaultPkgsStatic.callPackage ./pkgs/wrapped/autoconf.nix { };
             automake = defaultPkgsStatic.callPackage ./pkgs/wrapped/automake.nix { };
             libtool = defaultPkgsStatic.callPackage ./pkgs/wrapped/libtool.nix { };
@@ -151,7 +151,7 @@
               inherit execline;
             };
             s6-rc = defaultPkgsStatic.callPackage ./pkgs/patched/s6-rc.nix {
-              inherit s6;
+              inherit s6 execline;
             };
             s6-linux-init = defaultPkgsStatic.callPackage ./pkgs/patched/s6-linux-init.nix {
               inherit s6;
@@ -259,7 +259,7 @@
               }
               ''
                 mkdir -p $out
-                cp -pRL ${drv}/* $out/ 2>/dev/null || true
+                cp -pRP ${drv}/* $out/ 2>/dev/null || true
                 chmod -R u+w $out
 
                 bash $builderScript $out
