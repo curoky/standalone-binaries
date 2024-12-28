@@ -194,9 +194,6 @@
   nettools = {
     platforms = [ "x86_64-linux" ];
   };
-  smartmontools = {
-    platforms = [ "x86_64-linux" ];
-  };
   lua = {
     platforms = [ "x86_64-linux" ];
   };
