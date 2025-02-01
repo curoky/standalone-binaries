@@ -60,9 +60,9 @@ in
     p7zip = pkgsStatic.callPackage ./p7zip { };
     rsync = pkgsStatic.callPackage ./rsync { };
 
-    dool = pkgsStatic.callPackage ./dool { };
-    netron = pkgsStatic.callPackage ./netron { };
-    git-filter-repo = pkgsStatic.callPackage ./git-filter-repo { };
+    dool = pkgs.callPackage ./dool { };
+    netron = pkgs.callPackage ./netron { };
+    git-filter-repo = pkgs.callPackage ./git-filter-repo { };
 
     vim = pkgsStatic.callPackage ./vim { };
     curl = pkgsStatic.callPackage ./curl { };
@@ -86,14 +86,15 @@ in
     };
     # cloc is a perl script; its wrapper runs against the sibling `perl` package
     # at deploy time (falling back to a system perl), so it ships cross-platform
-    # alongside perl above. On darwin the fully-static perl/perlPackages it pulls
-    # in as build inputs fail to build, and cloc needs no static linking anyway,
-    # so build it from the native pkgs there; Linux keeps the static set.
-    cloc =
-      if pkgs.stdenv.hostPlatform.isDarwin then
-        pkgs.callPackage ./cloc { }
-      else
-        pkgsStatic.callPackage ./cloc { };
+    # alongside perl above. It needs no static linking (and the fully-static
+    # perl/perlPackages it would pull in fail to build on darwin), so build it
+    # from the native pkgs on both platforms.
+    cloc = pkgs.callPackage ./cloc { };
+    # parallel is a perl script (plus bundled perl helper scripts); like cloc it
+    # wraps each command to run under the sibling `perl` package at deploy time
+    # (falling back to a system perl), so it ships cross-platform from native
+    # pkgs on both platforms.
+    parallel = pkgs.callPackage ./parallel { };
   };
 
   # Linux-only local packages (patched tooling, container stack, multiple
@@ -147,7 +148,6 @@ in
 
     openssh_gssapi = pkgsStatic.callPackage ./openssh_gssapi { };
     wget = pkgsStatic.callPackage ./wget { };
-    parallel = pkgsStatic.callPackage ./parallel { };
     miniserve = pkgsStatic.callPackage ./miniserve { };
 
     # Node.js stack: a standalone fully-static (musl) Node.js 24 runtime plus a
