@@ -87,6 +87,14 @@ in
     # fail to build on darwin), so build it from the native pkgs on both
     # platforms.
     cloc = pkgs.callPackage ./cloc { };
+    # exiftool is a perl tool like cloc: it runs against the sibling `perl`
+    # package at deploy time. Its only non-portable bits are the optional
+    # compression XS modules, which are rebuilt against `pkgsStatic` so the
+    # compression libs link statically (only /usr/lib system libs stay dynamic
+    # on darwin). Built from native pkgs.perlPackages on both platforms.
+    exiftool = pkgs.callPackage ./exiftool {
+      inherit pkgsStatic;
+    };
     parallel = pkgs.callPackage ./parallel { };
   };
 
@@ -199,5 +207,23 @@ in
     # where executables must dynamically link the system dylibs. Exposed under
     # the same deploy dir name so consumers reference it identically.
     nodejs-slim26 = pkgs.callPackage ./nodejs/26/darwin.nix { };
+
+    # macOS wget: take the fully-static `pkgsStatic.wget` (same set as Linux) and
+    # only override its build-time perl to the native one — the darwin static
+    # perl fails to build (see ./wget/darwin-static.nix). The resulting binary
+    # links every nix dep statically, leaving only /usr/lib system libs dynamic.
+    wget = pkgsStatic.callPackage ./wget/darwin-static.nix {
+      inherit (pkgs) perlPackages;
+    };
+    # Alternative (kept, not active): build native pkgs.wget and swap each
+    # non-system dep for its pkgsStatic archive (see ./wget/darwin.nix).
+    # wget = pkgs.callPackage ./wget/darwin.nix {
+    #   inherit pkgsStatic;
+    # };
+
+    # macOS krb5: fully static via pkgsStatic, with two upstream darwin
+    # static-link defects patched (USE_CCAPI_MACOS / mit_des_zeroblock — see
+    # ./krb5/darwin.nix). On Linux krb5 comes straight from the manifest.
+    krb5 = pkgsStatic.callPackage ./krb5/darwin.nix { };
   };
 }
