@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"maps"
 	"os"
 	"slices"
@@ -24,6 +25,7 @@ import (
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/credentials"
+	"oras.land/oras-go/v2/registry/remote/errcode"
 )
 
 type registryClient struct {
@@ -60,25 +62,35 @@ func newRegistryClient(repository string, insecure bool) (*registryClient, error
 	return &registryClient{repo: repo}, nil
 }
 
-func (client *registryClient) listSegments() ([]segment, error) {
+// segmentRef pairs a decoded segment with the registry metadata needed to
+// prune it: its tag, the manifest descriptor to delete, and the on-registry
+// byte size of every layer this manifest references.
+type segmentRef struct {
+	segment
+	Tag        string
+	Manifest   ocispec.Descriptor
+	LayerSizes map[digest.Digest]int64
+}
+
+func (client *registryClient) listSegments() ([]segmentRef, error) {
 	tags, err := registry.Tags(context.Background(), client.repo)
 	if err != nil {
-		if errors.Is(err, errdef.ErrNotFound) {
+		if errors.Is(err, errdef.ErrNotFound) || isNameUnknown(err) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("list cache segments: %w", err)
 	}
 
-	segments := make([]segment, 0, len(tags))
+	segments := make([]segmentRef, 0, len(tags))
 	for _, tag := range tags {
 		if !strings.HasPrefix(tag, segmentPrefix) {
 			continue
 		}
-		item, err := client.getSegment(tag)
+		ref, err := client.getSegment(tag)
 		if err != nil {
 			return nil, fmt.Errorf("load segment %s: %w", tag, err)
 		}
-		segments = append(segments, item)
+		segments = append(segments, ref)
 	}
 	sort.Slice(segments, func(i, j int) bool {
 		return segments[i].CreatedAt.Before(segments[j].CreatedAt)
@@ -86,38 +98,68 @@ func (client *registryClient) listSegments() ([]segment, error) {
 	return segments, nil
 }
 
-func (client *registryClient) getSegment(tag string) (segment, error) {
-	_, reader, err := client.repo.FetchReference(context.Background(), tag)
+// deleteSegment removes a segment manifest by tag. GHCR drops the tag with the
+// manifest; layers no longer referenced by any manifest become untagged and are
+// reclaimed by the registry's own garbage collection.
+func (client *registryClient) deleteSegment(ref segmentRef) error {
+	return client.repo.Delete(context.Background(), ref.Manifest)
+}
+
+func isNameUnknown(err error) bool {
+	var response *errcode.ErrorResponse
+	if !errors.As(err, &response) {
+		return false
+	}
+	for _, item := range response.Errors {
+		if item.Code == errcode.ErrorCodeNameUnknown {
+			return true
+		}
+	}
+	return false
+}
+
+func (client *registryClient) getSegment(tag string) (segmentRef, error) {
+	manifestDescriptor, reader, err := client.repo.FetchReference(context.Background(), tag)
 	if err != nil {
-		return segment{}, err
+		return segmentRef{}, err
 	}
 	defer reader.Close()
 
 	var manifest ocispec.Manifest
 	if err := json.NewDecoder(reader).Decode(&manifest); err != nil {
-		return segment{}, err
+		return segmentRef{}, err
 	}
 	if len(manifest.Layers) == 0 {
-		return segment{}, fmt.Errorf("segment has no metadata layer")
+		return segmentRef{}, fmt.Errorf("segment has no metadata layer")
 	}
 	metadata := manifest.Layers[0]
 	if metadata.MediaType != segmentMediaType {
-		return segment{}, fmt.Errorf("unexpected metadata media type %q", metadata.MediaType)
+		return segmentRef{}, fmt.Errorf("unexpected metadata media type %q", metadata.MediaType)
 	}
 	reader, err = client.repo.Fetch(context.Background(), metadata)
 	if err != nil {
-		return segment{}, err
+		return segmentRef{}, err
 	}
 	defer reader.Close()
 
 	var item segment
 	if err := json.NewDecoder(reader).Decode(&item); err != nil {
-		return segment{}, fmt.Errorf("decode segment metadata: %w", err)
+		return segmentRef{}, fmt.Errorf("decode segment metadata: %w", err)
 	}
 	if item.Version != segmentVersion {
-		return segment{}, fmt.Errorf("unsupported segment version %d", item.Version)
+		return segmentRef{}, fmt.Errorf("unsupported segment version %d", item.Version)
 	}
-	return item, nil
+
+	layerSizes := make(map[digest.Digest]int64, len(manifest.Layers))
+	for _, layer := range manifest.Layers {
+		layerSizes[layer.Digest] = layer.Size
+	}
+	return segmentRef{
+		segment:    item,
+		Tag:        tag,
+		Manifest:   manifestDescriptor,
+		LayerSizes: layerSizes,
+	}, nil
 }
 
 func (client *registryClient) loadEntries() (map[string]cacheEntry, error) {
@@ -163,6 +205,7 @@ func (client *registryClient) pushSegment(state snapshot, entries map[string]cac
 	hashes := slices.Sorted(maps.Keys(entries))
 	layers := make([]ocispec.Descriptor, 1, len(entries)+1)
 	layers[0] = metadataDescriptor
+	var uploaded, skipped int
 	for _, hash := range hashes {
 		entry := entries[hash]
 		descriptor := ocispec.Descriptor{
@@ -171,11 +214,18 @@ func (client *registryClient) pushSegment(state snapshot, entries map[string]cac
 			Size:      entry.NARSize,
 		}
 		descriptor.Annotations = map[string]string{"org.nixos.store.hash": hash}
-		if err := client.pushFile(ctx, descriptor, entry.NARPath); err != nil {
+		pushed, err := client.pushFile(ctx, descriptor, entry.NARPath)
+		if err != nil {
 			return err
+		}
+		if pushed {
+			uploaded++
+		} else {
+			skipped++
 		}
 		layers = append(layers, descriptor)
 	}
+	log.Printf("pushed %d NAR blob(s), skipped %d already present", uploaded, skipped)
 
 	manifest, err := json.Marshal(ocispec.Manifest{
 		Versioned: specs.Versioned{SchemaVersion: 2},
@@ -191,20 +241,24 @@ func (client *registryClient) pushSegment(state snapshot, entries map[string]cac
 	if err := client.repo.PushReference(ctx, manifestDescriptor, bytes.NewReader(manifest), tag); err != nil {
 		return fmt.Errorf("publish segment %s: %w", tag, err)
 	}
+	log.Printf("published segment %s (%d entries)", tag, len(entries))
 	return nil
 }
 
-func (client *registryClient) pushFile(ctx context.Context, descriptor ocispec.Descriptor, path string) error {
+func (client *registryClient) pushFile(ctx context.Context, descriptor ocispec.Descriptor, path string) (bool, error) {
 	exists, err := client.repo.Blobs().Exists(ctx, descriptor)
 	if err != nil || exists {
-		return err
+		return false, err
 	}
 	file, err := os.Open(path)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer file.Close()
-	return client.repo.Blobs().Push(ctx, descriptor, file)
+	if err := client.repo.Blobs().Push(ctx, descriptor, file); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (client *registryClient) segmentTag(state snapshot) string {
