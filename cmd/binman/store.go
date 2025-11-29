@@ -228,77 +228,147 @@ func stripFirstComponent(name string) string {
 	return parts[1]
 }
 
-func walkPkgFiles(store string, fn func(abs, rel string) error) error {
-	return filepath.Walk(store, func(path string, info os.FileInfo, err error) error {
+type pkgLink struct {
+	abs string
+	rel string
+}
+
+func collectPkgFiles(store string) ([]pkgLink, error) {
+	var files []pkgLink
+	resolvedStore, err := filepath.EvalSymlinks(store)
+	if err != nil {
+		return nil, err
+	}
+	active := make(map[string]bool)
+	var walkDir func(string, string) error
+	walkDir = func(path, rel string) error {
+		resolved, err := filepath.EvalSymlinks(path)
 		if err != nil {
 			return err
 		}
-		if info.IsDir() {
-			return nil
+		if resolved != resolvedStore && !withinRoot(resolvedStore, resolved) {
+			return fmt.Errorf("directory link %s escapes package store", path)
 		}
-		rel, err := filepath.Rel(store, path)
+		if active[resolved] {
+			return fmt.Errorf("directory link cycle at %s", path)
+		}
+		active[resolved] = true
+		defer delete(active, resolved)
+
+		entries, err := os.ReadDir(path)
 		if err != nil {
 			return err
 		}
-		if rel == metaFile {
-			return nil
+		for _, entry := range entries {
+			childAbs := filepath.Join(path, entry.Name())
+			childRel := filepath.Join(rel, entry.Name())
+			if childRel == metaFile {
+				continue
+			}
+			info, err := os.Lstat(childAbs)
+			if err != nil {
+				return err
+			}
+			if info.Mode()&os.ModeSymlink != 0 {
+				targetInfo, statErr := os.Stat(childAbs)
+				if statErr == nil && targetInfo.IsDir() {
+					if err := walkDir(childAbs, childRel); err != nil {
+						return err
+					}
+					continue
+				}
+				if statErr != nil && !os.IsNotExist(statErr) {
+					return statErr
+				}
+			} else if info.IsDir() {
+				if err := walkDir(childAbs, childRel); err != nil {
+					return err
+				}
+				continue
+			}
+			files = append(files, pkgLink{abs: childAbs, rel: childRel})
 		}
-		return fn(path, rel)
-	})
+		return nil
+	}
+	if err := walkDir(store, ""); err != nil {
+		return nil, err
+	}
+	return files, nil
 }
 
 func linkPkg(prefix, name string) error {
 	return linkPkgInto(prefix, name, prefix)
 }
 
-// linkPkgInto performs a complete conflict preflight before creating links, so
-// a collision cannot leave a partially linked package.
 func linkPkgInto(prefix, name, root string) error {
-	store := storePath(prefix, name)
-	if err := walkPkgFiles(store, func(abs, rel string) error {
-		dest := filepath.Join(root, rel)
-		if err := rejectSymlinkParents(root, dest); err != nil {
-			return fmt.Errorf("%s has unsafe parent: %w", dest, err)
-		}
-		info, err := os.Lstat(dest)
-		if os.IsNotExist(err) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if info.Mode()&os.ModeSymlink == 0 {
-			return fmt.Errorf("%s conflicts with package %s", dest, name)
-		}
-		owned, err := symlinkPointsTo(dest, abs)
-		if err != nil {
-			return err
-		}
-		if !owned {
-			return fmt.Errorf("%s is already linked by another package", dest)
-		}
-		return nil
-	}); err != nil {
+	files, err := collectPkgFiles(storePath(prefix, name))
+	if err != nil {
 		return err
 	}
-
-	return walkPkgFiles(store, func(abs, rel string) error {
-		dest := filepath.Join(root, rel)
-		if err := rejectSymlinkParents(root, dest); err != nil {
-			return fmt.Errorf("%s has unsafe parent: %w", dest, err)
-		}
-		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+	for _, file := range files {
+		dest := filepath.Join(root, file.rel)
+		if err := ensureAggregateDir(root, filepath.Dir(dest)); err != nil {
 			return err
 		}
-		relativeTarget, err := filepath.Rel(filepath.Dir(dest), abs)
+		relativeTarget, err := filepath.Rel(filepath.Dir(dest), file.abs)
 		if err != nil {
+			return err
+		}
+		info, err := os.Lstat(dest)
+		if err == nil && info.IsDir() && info.Mode()&os.ModeSymlink == 0 {
+			return fmt.Errorf("%s is a directory", dest)
+		}
+		if err != nil && !os.IsNotExist(err) {
 			return err
 		}
 		if err := os.Remove(dest); err != nil && !os.IsNotExist(err) {
 			return err
 		}
-		return os.Symlink(relativeTarget, dest)
-	})
+		if err := os.Symlink(relativeTarget, dest); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func ensureAggregateDir(root, dir string) error {
+	rel, err := filepath.Rel(root, dir)
+	if err != nil {
+		return err
+	}
+	if rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+		return fmt.Errorf("directory %s escapes aggregate root", dir)
+	}
+	current := filepath.Clean(root)
+	if err := os.MkdirAll(current, 0o755); err != nil {
+		return err
+	}
+	if rel == "." {
+		return nil
+	}
+	for _, part := range strings.Split(rel, string(os.PathSeparator)) {
+		current = filepath.Join(current, part)
+		info, err := os.Lstat(current)
+		if os.IsNotExist(err) {
+			if err := os.Mkdir(current, 0o755); err != nil {
+				return err
+			}
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if info.IsDir() && info.Mode()&os.ModeSymlink == 0 {
+			continue
+		}
+		if err := os.RemoveAll(current); err != nil {
+			return err
+		}
+		if err := os.Mkdir(current, 0o755); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func unlinkPkg(prefix, name string) error {
@@ -306,23 +376,29 @@ func unlinkPkg(prefix, name string) error {
 }
 
 func unlinkPkgFrom(prefix, name, root string) error {
-	return walkPkgFiles(storePath(prefix, name), func(abs, rel string) error {
-		dest := filepath.Join(root, rel)
+	files, err := collectPkgFiles(storePath(prefix, name))
+	if err != nil {
+		return err
+	}
+	for _, file := range files {
+		dest := filepath.Join(root, file.rel)
 		if err := rejectSymlinkParents(root, dest); err != nil {
 			return fmt.Errorf("%s has unsafe parent: %w", dest, err)
 		}
-		owned, err := symlinkPointsTo(dest, abs)
+		owned, err := symlinkPointsTo(dest, file.abs)
 		if os.IsNotExist(err) {
-			return nil
+			continue
 		}
 		if err != nil {
 			return err
 		}
 		if owned {
-			return os.Remove(dest)
+			if err := os.Remove(dest); err != nil {
+				return err
+			}
 		}
-		return nil
-	})
+	}
+	return nil
 }
 
 func symlinkPointsTo(link, target string) (bool, error) {

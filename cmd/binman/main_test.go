@@ -784,34 +784,92 @@ func TestExtractPreservesInternalRelativeSymlink(t *testing.T) {
 	}
 }
 
-func TestLinkConflictDoesNotOverwriteOwner(t *testing.T) {
+func TestLinkOverwritesExistingFile(t *testing.T) {
 	prefix := t.TempDir()
 	for _, name := range []string{"first", "second"} {
-		path := filepath.Join(storePath(prefix, name), "bin", "tool")
+		for _, rel := range []string{"bin/tool", "share/info/dir"} {
+			path := filepath.Join(storePath(prefix, name), filepath.FromSlash(rel))
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(name), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	infoIndex := filepath.Join(prefix, "share", "info", "dir")
+	if err := os.MkdirAll(filepath.Dir(infoIndex), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(infoIndex, []byte("existing"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := linkPkg(prefix, "first"); err != nil {
+		t.Fatal(err)
+	}
+	if err := linkPkg(prefix, "second"); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, rel := range []string{"bin/tool", "share/info/dir"} {
+		path := filepath.Join(prefix, filepath.FromSlash(rel))
+		if got, err := os.ReadFile(path); err != nil || string(got) != "second" {
+			t.Fatalf("%s content=%q err=%v", path, got, err)
+		}
+	}
+}
+
+func TestLinkMergesPackageDirectorySymlinks(t *testing.T) {
+	prefix := t.TempDir()
+	for _, name := range []string{"first", "second"} {
+		path := filepath.Join(storePath(prefix, name), "bin", name)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(path, []byte(name), 0o755); err != nil {
 			t.Fatal(err)
 		}
+		if err := os.Symlink("bin", filepath.Join(storePath(prefix, name), "sbin")); err != nil {
+			t.Fatal(err)
+		}
 	}
+
 	if err := linkPkg(prefix, "first"); err != nil {
 		t.Fatal(err)
 	}
-	if err := linkPkg(prefix, "second"); err == nil {
-		t.Fatal("expected link ownership conflict")
+	if err := linkPkg(prefix, "second"); err != nil {
+		t.Fatal(err)
 	}
 
-	target, err := os.Readlink(filepath.Join(prefix, "bin", "tool"))
+	sbinInfo, err := os.Lstat(filepath.Join(prefix, "sbin"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(target, "first") {
-		t.Fatalf("conflicting package replaced existing owner: %q", target)
+	if !sbinInfo.IsDir() || sbinInfo.Mode()&os.ModeSymlink != 0 {
+		t.Fatalf("sbin mode=%v want mergeable directory", sbinInfo.Mode())
+	}
+	for _, dir := range []string{"bin", "sbin"} {
+		for _, name := range []string{"first", "second"} {
+			if got, err := os.ReadFile(filepath.Join(prefix, dir, name)); err != nil || string(got) != name {
+				t.Fatalf("%s/%s content=%q err=%v", dir, name, got, err)
+			}
+		}
+	}
+
+	if err := unlinkPkg(prefix, "first"); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{"bin", "sbin"} {
+		if _, err := os.Lstat(filepath.Join(prefix, dir, "first")); !os.IsNotExist(err) {
+			t.Fatalf("%s/first remains after unlink: %v", dir, err)
+		}
+		if got, err := os.ReadFile(filepath.Join(prefix, dir, "second")); err != nil || string(got) != "second" {
+			t.Fatalf("%s/second content=%q err=%v", dir, got, err)
+		}
 	}
 }
 
-func TestLinkRejectsSymlinkParentEscape(t *testing.T) {
+func TestLinkReplacesSymlinkParent(t *testing.T) {
 	prefix := t.TempDir()
 	outside := t.TempDir()
 	name := "ripgrep"
@@ -826,11 +884,14 @@ func TestLinkRejectsSymlinkParentEscape(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := linkPkg(prefix, name); err == nil {
-		t.Fatal("expected symlink parent to be rejected")
+	if err := linkPkg(prefix, name); err != nil {
+		t.Fatal(err)
 	}
 	if _, err := os.Lstat(filepath.Join(outside, "rg")); !os.IsNotExist(err) {
 		t.Fatalf("link escaped prefix through symlink parent: %v", err)
+	}
+	if got, err := os.ReadFile(filepath.Join(prefix, "bin", "rg")); err != nil || string(got) != "package" {
+		t.Fatalf("linked content=%q err=%v", got, err)
 	}
 }
 
