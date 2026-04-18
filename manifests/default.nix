@@ -22,6 +22,7 @@
 {
   ## ---- common (all platforms) -------------------------------------------
 
+  _7zz = { };
   # bash/coreutils temporarily skip aarch64-linux: the musl-static cross build
   # currently fails there (see docs regression table). x86_64-linux and darwin
   # stay on the zero-customization manifest build.
@@ -156,7 +157,6 @@
   fd = { };
   git-absorb = { };
   mcfly = { };
-  nixpkgs-fmt = { };
   procs = { };
   ripgrep = { };
   ruff = { };
@@ -246,12 +246,7 @@
       "aarch64-linux"
     ];
   };
-  nixfmt = {
-    platforms = [
-      "x86_64-linux"
-      "aarch64-linux"
-    ];
-  };
+  nixfmt = { };
   numactl = {
     platforms = [
       "x86_64-linux"
@@ -474,6 +469,11 @@
       "aarch64-linux"
     ];
   };
+  golint = {
+    "aarch64-darwin" = {
+      isStatic = false;
+    };
+  };
   gomodifytags = {
     "aarch64-darwin" = {
       isStatic = false;
@@ -522,6 +522,11 @@
       "x86_64-linux"
       "aarch64-linux"
     ];
+  };
+  revive = {
+    "aarch64-darwin" = {
+      isStatic = false;
+    };
   };
   runc = {
     platforms = [
