@@ -22,6 +22,7 @@ rec {
   diffutils = pkgsStatic.callPackage ../../diffutils { };
   git = pkgsStatic.callPackage ../../git { };
   gnutar = pkgsStatic.callPackage ../../gnutar { };
+  lua5_5 = pkgsStatic.callPackage ../../lua { };
   openssh_gssapi = pkgsStatic.callPackage ../../openssh_gssapi { };
   poppler = pkgsStatic.callPackage ../../poppler { };
   postgresql = pkgsStatic.callPackage ../../postgresql { };
@@ -77,7 +78,6 @@ rec {
   python315 = mkPython {
     python = pkgsStatic.python315;
     setupLocal = ../../python/315/Setup.local;
-    patchMuslStatx = true;
   };
   copyparty = pkgs.callPackage ../../copyparty {
     inherit python314;

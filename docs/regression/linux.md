@@ -36,6 +36,7 @@
 | `gnutar` | 🩹 本地 | ✅ | gnutar gnulib `xattr-at` 与静态 libacl 都定义 `*xattrat`，GCC 15 `-fno-common` 下链接冲突，需 `-Wl,--allow-multiple-definition` | stock unstable 无 flag 也能静态链接并保留 ACL/xattr | 624af665418d | `packages/gnutar/` |
 | `gpgme` | 🩹 本地 | 🟡 | 实测均不可回归：stock 完整 gnupg 依赖树拖入 openldap 报 `Could not locate Cyrus SASL`，minimalGnuPG 必须保留；保留 minimal 后恢复 checks 又因静态 gpg-agent 无法启动报 `gpg: failed to start gpg-agent`，`--disable-gpg-test`+`doCheck=false` 保留 | 逐项恢复依赖与 checks，保持 musl-static | 624af665418d | `packages/gpgme/` |
 | `libtool` | 📦 本地 | ❌ | 改写 `libtoolize` 的 baked data paths | 相对资源定位必须保留 | — | `packages/libtool/` |
+| `lua5_5` | 🩹 本地 | ✅ | stock Lua 把自身 Nix output 编译进默认 `package.path`/`package.cpath`；本地 override 恢复上游 `/usr/local` root，避免 standalone runtime 引用 Nix store | stock 默认 module paths 不再包含 Nix store 路径 | b7c2ada94fe9 | `packages/lua/` |
 | `makeself` | 📦 本地 | ❌ | wrapper 相对定位 header 资源 | 可搬运资源定位必须保留 | — | `packages/makeself/` |
 | `markdownlint-cli2` | 📦 本地 | ❌ | JS 分发绑定 sibling Node runtime | sibling runtime packaging 必须保留 | — | `packages/markdownlint-cli2/` |
 | `miniserve` | 📦 本地 | ❌ | wrapper 设置仓库要求的默认功能开关 | 产品行为必须保留 | — | `packages/miniserve/` |
@@ -48,6 +49,7 @@
 | `openssh_gssapi` | 🩹 + 📦 本地 | ❌ | wrappers 相对定位 ssh 与 sshd helpers；服务端关闭预认证 sandbox，因为 QEMU user-mode 明确拒绝 guest seccomp，rlimit sandbox 也会让跨架构容器在 SSH 握手前断连；消费者必须把监听面限制在可信边界 | 可搬运 helper 定位与跨架构 SSH 必须保留 | — | `packages/openssh_gssapi/` |
 | `poppler` | 🩹 本地 | 🟡 | stock `poppler-utils` 在 musl-static 下先因默认 feature 拉入 `nss -> p11-kit` 而被 `badPlatforms = isStatic` 拒绝；改成 `minimal + utils` 后仍需关闭 `openjpeg`（否则走 `libtiff -> giflib` 共享库链）、显式 `BUILD_TESTING=OFF`，并在顶层 `CMakeLists.txt` 补 `fontconfig`/`freetype`/`expat`/`bzip2`/`brotli` 的静态传递链接 | unstable `poppler-utils` 直接满足 musl-static，或仅保留产品层命名差异 | 624af665418d | `packages/poppler/` |
 | `p7zip` | 🩹 本地 | 🟡 | 实测不可回归：去掉 `buildFlags=default`（回退上游 `all3`）后构建 `7z.so` 共享库，musl 全静态工具链报 `R_X86_64_32 against __TMC_END__ ... making a shared object`；default 只构建 `7za`/`7zr` 静态可执行；output 布局 packaging 保留 | stock build 可用时删 build workaround，保留所需 outputs | 624af665418d | `packages/p7zip/` |
+| `pkgconf` | 🩹 本地 | ✅ | stock `pkgconf-unwrapped` 把自身 Nix output 的 `.pc`、system lib/include 与 personality 路径编译进二进制；本地 override 改用标准 `/usr` 与 `/usr/local` 路径，避免 standalone 产物残留 `/nix/store` | stock 二进制不再编译进 Nix store 路径 | b7c2ada94fe9 | `packages/pkgconf/` |
 | `parallel` | 📦 本地 | ❌ | 多入口 sibling Perl wrappers | runtime packaging 必须保留 | — | `packages/parallel/` |
 | `patchelf` | 📌 `25.05` | ✅ | 历史 pin；已验证：unstable patchelf 0.15.2 `make check` 编译测试用 `.so` 时报 `R_X86_64_32 against hidden symbol __TMC_END__`（musl-static crt 与 PIC 冲突），构建失败 | Linux 用 unstable 构建并满足 musl-static portability | 624af665418d | `manifests/default.nix` |
 | `perl` | 🩹 + 📦 本地 | 🟡 | 实测无可回归项：注入 Compress::Raw::Lzma + IO::Compress::Brotli 的静态 XS 必需，stock perl `require` 直接 `Can't locate Compress/Raw/Lzma.pm`（unstable 未 vendor 这两个模块）；wrapper 保留 | 只删除 stock 已覆盖的依赖/link patch | 624af665418d | `packages/perl/` |
@@ -67,7 +69,7 @@
 | `python312` | 📦 本地 | ❌ | 静态 CPython 与内建扩展模块 | 多版本静态 runtime 是产品决策 | — | `packages/python/` |
 | `python313` | 📦 本地 | ❌ | 静态 CPython 与内建扩展模块 | 多版本静态 runtime 是产品决策 | — | `packages/python/` |
 | `python314` | 📦 本地 | ❌ | 静态 CPython 与内建扩展模块 | 多版本静态 runtime 是产品决策 | — | `packages/python/` |
-| `python315` | 🩹 + 📦 本地 | 🟡 | 实测不可回归：去掉 `patchMuslStatx` 后 `nix build` 报 `struct statx has no member named stx_dio_offset_align; did you mean stx_dio_offet_align`，unstable 未修复 musl 头拼写与 CPython 3.15 的冲突；静态 modules packaging 保留 | 只删除字段替换，保留静态 modules | 624af665418d | `packages/python/` |
+| `python315` | 📦 本地 | ❌ | 静态 CPython 与内建扩展模块 | 多版本静态 runtime 是产品决策 | — | `packages/python/` |
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
 | `runc` | 📦 native selection | ❌ | Linux 容器运行时，依赖 namespaces/cgroups，无 macOS 构建目标 | 无 macOS 端可回归空间（平台固有） | — | `manifests/default.nix` |
 | `s6` | 🩹 本地 | 🟡 | 实测不可回归：stock unstable s6 2.15.1.0 产物多数二进制文本 baked 自身 `/nix/store/.../bin`（如 s6-svscan 引用 s6-supervise），仍需 patch 去 baked prefix | stock 输出不再写入 Nix store 路径 | 624af665418d | `packages/s6/` |
