@@ -550,6 +550,15 @@
       isStatic = false;
     };
   };
+  # supercronic: Linux only here (pkgsStatic musl static). darwin uses the local
+  # package (packages/supercronic/darwin.nix) which redirects the Nix libresolv
+  # load command to /usr/lib.
+  supercronic = {
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
+  };
   lark-cli = {
     # Linux: default isStatic = true -> pkgsStatic musl static.
     # darwin: native pkgs (CGO on). The upstream CGO build already links only
