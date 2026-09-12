@@ -44,6 +44,7 @@ Go/CGO 的公共 resolver 路径修正由
 | `parallel` | 📦 本地 | ❌ | 多入口 sibling Perl wrappers | runtime packaging 必须保留 | — | `packages/parallel/` |
 | `perl` | 🩹 + 📦 本地 | 🟡 | macOS 静态替换与 install-name relocation；wrapper 必须保留，darwin 未验证 | 只删除 stock 已覆盖的依赖/link patch | — | `packages/perl/` |
 | `pnpm` | 📦 本地 | ❌ | JS 分发绑定 sibling Node runtime | sibling runtime packaging 必须保留 | — | `packages/pnpm/` |
+| `postgresql` | 🩹 + 📦 本地 | 🟡 | stock `pkgsStatic.postgresql` 的 server 路径不支持 static host；本地基于官方 `pkgsStatic.libpq` client derivation，仅追加 psql build/install hook，并将 OpenSSL 运行时目录改为 macOS 系统路径。18.6 out/archive 已构建，最终 Mach-O 仅依赖系统 `libSystem`，无 Nix store 字符串或 references；version、连接、基础交互及 TLS `verify-full` smoke test 通过 | `pkgsStatic.libpq` 上游提供 psql 且不再嵌入依赖 output 路径 | dc5d91f84032 | `packages/postgresql/` |
 | `prettier` | 📦 本地 | ❌ | JS 分发绑定 sibling Node runtime | sibling runtime packaging 必须保留 | — | `packages/prettier/` |
 | `protobuf_3_8_0` | 📌 源码版本 | ❌ | 明确发布 legacy protobuf 3.8.0 | 版本化产品，不回到最新 upstream | — | `packages/protobuf/3_8_0/` |
 | `protobuf_3_9_2` | 📌 源码版本 | ❌ | 明确发布 legacy protobuf 3.9.2 | 版本化产品，不回到最新 upstream | — | `packages/protobuf/3_9_2/` |
@@ -51,6 +52,7 @@ Go/CGO 的公共 resolver 路径修正由
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
 | `rsync` | 🩹 本地 | ✅ | unstable rsync 3.5.0 在 `preBuild` 中插值 `python3` 以改写测试脚本；Darwin `pkgsStatic.python3` 被标记 broken，导致 package set 求值失败。启用 `strictDeps` 后测试 `partial-protected-regular-retry-policy` 又因裸 `cc -dynamiclib` 不在 PATH 而失败。静态 Darwin libiconv 还会把 Nix store 下的 i18n 数据目录编入 rsync。保留其余静态依赖，注入 native Python 和 check-only compiler，并把 native libiconv load command 改指系统 `/usr/lib/libiconv.2.dylib` | stock `pkgsStatic.rsync` 不再求值静态 Python、测试依赖完整，且不再内嵌 libiconv store 路径 | dc5d91f84032 | `packages/rsync/`, `packages/local/darwin.nix`, `manifests/default.nix` |
 | `shellcheck` | 📌 `25.11` | ❌ | 已验证：unstable ShellCheck 0.11.0 静态 darwin 构建时 GHC 报 `External interpreter terminated (1)`，构建失败 | 已确认必要，无可回归空间 | 624af665418d | `manifests/default.nix` |
+| `smartmontools` | 🩹 本地 | 🟡 | 目前仅支持 Darwin。`smartctl` 默认内嵌 Nix store 下的外部 drive DB 路径；关闭外部 DB、将可选 local DB 路径设为 `/etc`，继续使用编译期内嵌 DB。build-time `autoreconfHook` 和 `hostname` 会拉入失败的 static Perl，仅将两者换成 native | static Perl 修复后删除 build-tool override；CLI portability 配置保留 | dc5d91f84032 | `packages/smartmontools/darwin.nix`, `packages/local/darwin.nix` |
 | `starship` | 📦 本地 | ❌ | 跨平台本地包：随二进制预生成 `share/starship/init.zsh`（native `starship init zsh`）并注入 prologue 用 `${(%):-%x}` 相对定位同包 `bin/starship`，把 baked 绝对二进制路径改写为该相对路径；darwin 未验证 | 预生成 init 与相对定位属产品行为，无上游回归空间 | — | `packages/starship/` |
 | `supercronic` | 📦 native selection | ✅ | Darwin 保留 native selection，包级 resolver patch 已移至 artifact 严格门禁；Linux 选择不变。0.2.49 最终 artifact 构建、依赖检查、签名和 version smoke test 通过 | `pkgsStatic` 可直接构建并满足 portability 后恢复默认选择 | dc5d91f84032 | `manifests/default.nix`, `cmd/artifact/binary.go` |
 | `tmux-plugins` | 📦 本地 | ❌ | 独立发布 `.tmux.conf` 数据 | 数据 bundle 是产品 | — | `packages/tmux-plugins/` |
