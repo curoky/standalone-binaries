@@ -2,486 +2,339 @@ package main
 
 import (
 	"archive/tar"
-	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
-	"time"
+
+	"golang.org/x/sys/unix"
 )
 
-type meta struct {
-	Name        string `json:"name"`
-	Arch        string `json:"arch"`
-	Digest      string `json:"digest"`
-	Linked      bool   `json:"linked"`
-	InstalledAt string `json:"installed_at"`
+type metadata struct {
+	Digest string   `json:"digest"`
+	LinkTo []string `json:"linkTo,omitempty"`
 }
 
-func metaPath(prefix, name string) string  { return filepath.Join(prefix, "store", name, metaFile) }
-func storePath(prefix, name string) string { return filepath.Join(prefix, "store", name) }
+func storeRoot(prefix string) string { return filepath.Join(prefix, "store") }
 
-func readMeta(prefix, name string) (meta, error) {
-	var metadata meta
-	data, err := os.ReadFile(metaPath(prefix, name))
+func storePath(prefix, packageName string) string {
+	return filepath.Join(storeRoot(prefix), packageName)
+}
+
+func readMetadata(prefix, packageName string) (metadata, bool, error) {
+	var value metadata
+	store := storePath(prefix, packageName)
+	info, err := os.Lstat(store)
+	if os.IsNotExist(err) {
+		return value, false, nil
+	}
 	if err != nil {
-		return metadata, err
+		return value, false, err
 	}
-	return metadata, json.Unmarshal(data, &metadata)
+	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return value, false, fmt.Errorf("%s: package store is not a directory", packageName)
+	}
+	data, err := os.ReadFile(filepath.Join(store, metaFile))
+	if err != nil {
+		return value, false, fmt.Errorf("%s: read metadata: %w", packageName, err)
+	}
+	if err := json.Unmarshal(data, &value); err != nil {
+		return value, false, fmt.Errorf("%s: read metadata: %w", packageName, err)
+	}
+	if value.Digest == "" {
+		return value, false, fmt.Errorf("%s: metadata has no digest", packageName)
+	}
+	for _, target := range value.LinkTo {
+		clean, err := cleanLinkTo(target)
+		if err != nil || clean == "" || clean != target {
+			return value, false, fmt.Errorf("%s: metadata has invalid link target %q", packageName, target)
+		}
+	}
+	return value, true, nil
 }
 
-func writeMeta(prefix string, metadata meta) error {
-	return writeMetaAt(storePath(prefix, metadata.Name), metadata)
-}
-
-func writeMetaAt(store string, metadata meta) error {
-	metadata.InstalledAt = time.Now().UTC().Format(time.RFC3339)
-	data, err := json.MarshalIndent(metadata, "", "  ")
+func writeMetadata(store string, value metadata) error {
+	data, err := json.Marshal(value)
 	if err != nil {
 		return err
 	}
-	return writeAtomic(filepath.Join(store, metaFile), 0o644, bytes.NewReader(data))
+	temporary := filepath.Join(store, metaFile+".tmp")
+	if err := os.WriteFile(temporary, data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(temporary, filepath.Join(store, metaFile))
 }
 
-func writeAtomic(path string, mode os.FileMode, reader io.Reader) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	file, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".tmp-")
-	if err != nil {
-		return err
-	}
-	tmp := file.Name()
-	defer os.Remove(tmp)
-	if err := file.Chmod(mode); err != nil {
-		_ = file.Close()
-		return err
-	}
-	if _, err := io.Copy(file, reader); err != nil {
-		_ = file.Close()
-		return err
-	}
-	if err := file.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
-}
-
-// extractTarGz strips the archive's package-name prefix and rejects entries
-// that could escape dst through paths, symlinks, or hardlinks.
-func extractTarGz(src, dst string) error {
-	file, err := os.Open(src)
+func extractTarGz(filename, destination, packageName string) error {
+	file, err := os.Open(filename)
 	if err != nil {
 		return err
 	}
 	defer file.Close()
-	gzipReader, err := gzip.NewReader(file)
+	compressed, err := gzip.NewReader(file)
 	if err != nil {
 		return err
 	}
-	defer gzipReader.Close()
-	tarReader := tar.NewReader(gzipReader)
-	buffer := make([]byte, 32*1024)
+	defer compressed.Close()
+	root, err := os.OpenRoot(destination)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+
+	archive := tar.NewReader(compressed)
 	for {
-		header, err := tarReader.Next()
+		header, err := archive.Next()
 		if err == io.EOF {
-			break
+			return nil
 		}
 		if err != nil {
 			return err
 		}
-		rel := stripFirstComponent(header.Name)
-		if rel == "" {
+		name, err := archivePath(header.Name, packageName)
+		if err != nil {
+			return err
+		}
+		if name == "" {
 			continue
 		}
-		target, err := safeArchivePath(dst, rel)
-		if err != nil {
-			return fmt.Errorf("unsafe path in archive: %s", header.Name)
+		if name == metaFile {
+			return fmt.Errorf("archive contains reserved path %s", header.Name)
 		}
-		if err := rejectSymlinkParents(dst, target); err != nil {
-			return fmt.Errorf("unsafe path in archive %s: %w", header.Name, err)
+		if err := root.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+			return fmt.Errorf("extract %s: %w", header.Name, err)
 		}
+
 		switch header.Typeflag {
 		case tar.TypeDir:
-			err = os.MkdirAll(target, 0o755)
+			err = root.MkdirAll(name, 0o755)
 		case tar.TypeReg, tar.TypeRegA:
-			if info, statErr := os.Lstat(target); statErr == nil && info.Mode()&os.ModeSymlink != 0 {
-				return fmt.Errorf("unsafe symlink target in archive: %s", header.Name)
+			if info, statErr := root.Lstat(name); statErr == nil && info.Mode()&os.ModeSymlink != 0 {
+				err = fmt.Errorf("file replaces symlink")
 			} else if statErr != nil && !os.IsNotExist(statErr) {
-				return statErr
+				err = statErr
+			} else {
+				err = writeArchiveFile(root, name, os.FileMode(header.Mode)&0o777, archive)
 			}
-			err = writeFile(target, tarReader, os.FileMode(header.Mode)&0o777, buffer)
 		case tar.TypeSymlink:
-			linkTarget, linkErr := safeSymlinkTarget(dst, target, header.Linkname)
-			if linkErr != nil {
-				return fmt.Errorf("unsafe symlink in archive %s: %w", header.Name, linkErr)
-			}
-			if err = os.MkdirAll(filepath.Dir(target), 0o755); err == nil {
-				if removeErr := os.Remove(target); removeErr != nil && !os.IsNotExist(removeErr) {
-					return removeErr
+			if err = validateSymlink(name, header.Linkname); err == nil {
+				if removeErr := root.Remove(name); removeErr != nil && !os.IsNotExist(removeErr) {
+					err = removeErr
+				} else {
+					err = root.Symlink(filepath.FromSlash(header.Linkname), name)
 				}
-				relativeTarget, relErr := filepath.Rel(filepath.Dir(target), linkTarget)
-				if relErr != nil {
-					return relErr
-				}
-				err = os.Symlink(relativeTarget, target)
 			}
 		case tar.TypeLink:
-			linkRel := stripFirstComponent(header.Linkname)
-			if linkRel == "" {
-				return fmt.Errorf("invalid hardlink target in archive: %s", header.Linkname)
+			var target string
+			target, err = archivePath(header.Linkname, packageName)
+			if err == nil && target == "" {
+				err = fmt.Errorf("hardlink points to archive root")
 			}
-			linkTarget, linkErr := safeArchivePath(dst, linkRel)
-			if linkErr != nil {
-				return fmt.Errorf("unsafe hardlink in archive %s: %w", header.Name, linkErr)
-			}
-			if err = rejectSymlinkParents(dst, linkTarget); err != nil {
-				return fmt.Errorf("unsafe hardlink in archive %s: %w", header.Name, err)
-			}
-			if err = os.MkdirAll(filepath.Dir(target), 0o755); err == nil {
-				err = os.Link(linkTarget, target)
+			if err == nil {
+				err = root.Link(target, name)
 			}
 		default:
-			return fmt.Errorf("unsupported tar entry type %d for %s", header.Typeflag, header.Name)
+			err = fmt.Errorf("unsupported tar entry type %d", header.Typeflag)
 		}
 		if err != nil {
-			return err
+			return fmt.Errorf("extract %s: %w", header.Name, err)
 		}
+	}
+}
+
+func archivePath(name, packageName string) (string, error) {
+	for strings.HasPrefix(name, "./") {
+		name = strings.TrimPrefix(name, "./")
+	}
+	if name == "" || strings.HasPrefix(name, "/") {
+		return "", fmt.Errorf("invalid archive path %q", name)
+	}
+	clean := path.Clean(name)
+	if clean == packageName {
+		return "", nil
+	}
+	root, relative, ok := strings.Cut(clean, "/")
+	if !ok || root != packageName || relative == "" {
+		return "", fmt.Errorf("archive path %q is not rooted at %s", name, packageName)
+	}
+	return filepath.FromSlash(relative), nil
+}
+
+func validateSymlink(name, target string) error {
+	if path.IsAbs(target) {
+		return fmt.Errorf("absolute symlink target")
+	}
+	resolved := path.Clean(path.Join(path.Dir(filepath.ToSlash(name)), target))
+	if resolved == ".." || strings.HasPrefix(resolved, "../") {
+		return fmt.Errorf("symlink target escapes package")
 	}
 	return nil
 }
 
-func safeArchivePath(root, rel string) (string, error) {
-	if filepath.IsAbs(rel) {
-		return "", fmt.Errorf("absolute path")
-	}
-	target := filepath.Clean(filepath.Join(root, rel))
-	if !withinRoot(root, target) {
-		return "", fmt.Errorf("path escapes extraction root")
-	}
-	return target, nil
-}
-
-func safeSymlinkTarget(root, linkPath, linkname string) (string, error) {
-	if filepath.IsAbs(linkname) {
-		return "", fmt.Errorf("absolute target")
-	}
-	target := filepath.Clean(filepath.Join(filepath.Dir(linkPath), filepath.FromSlash(linkname)))
-	if !withinRoot(root, target) {
-		return "", fmt.Errorf("target escapes extraction root")
-	}
-	return target, nil
-}
-
-func withinRoot(root, path string) bool {
-	root = filepath.Clean(root)
-	return path != root && strings.HasPrefix(path, root+string(os.PathSeparator))
-}
-
-func rejectSymlinkParents(root, target string) error {
-	rel, err := filepath.Rel(root, filepath.Dir(target))
+func writeArchiveFile(root *os.Root, name string, mode os.FileMode, source io.Reader) error {
+	file, err := root.OpenFile(name, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
 	if err != nil {
 		return err
 	}
-	current := filepath.Clean(root)
-	if rel == "." {
+	_, copyErr := io.Copy(file, source)
+	return errors.Join(copyErr, file.Close())
+}
+
+func packageFiles(store string) ([]string, error) {
+	var files []string
+	err := fs.WalkDir(os.DirFS(store), ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || name == "." || entry.IsDir() {
+			return err
+		}
+		if name != metaFile && name != metaFile+".tmp" {
+			files = append(files, filepath.FromSlash(name))
+		}
 		return nil
+	})
+	return files, err
+}
+
+func linkPackage(prefix, packageName, linkTo string) error {
+	files, err := packageFiles(storePath(prefix, packageName))
+	if err != nil {
+		return err
 	}
-	for _, part := range strings.Split(rel, string(os.PathSeparator)) {
-		current = filepath.Join(current, part)
-		info, err := os.Lstat(current)
-		switch {
-		case os.IsNotExist(err):
-			return nil
-		case err != nil:
+	root, err := os.OpenRoot(prefix)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if err := root.MkdirAll(linkTo, 0o755); err != nil {
+		return err
+	}
+	for _, name := range files {
+		destination := filepath.Join(linkTo, name)
+		if destination == "store" || strings.HasPrefix(destination, "store"+string(os.PathSeparator)) {
+			return fmt.Errorf("package path %s overlaps store", name)
+		}
+		if err := root.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
 			return err
-		case info.Mode()&os.ModeSymlink != 0:
-			return fmt.Errorf("parent %s is a symlink", current)
-		case !info.IsDir():
-			return fmt.Errorf("parent %s is not a directory", current)
 		}
-	}
-	return nil
-}
-
-func writeFile(target string, reader io.Reader, mode os.FileMode, buffer []byte) error {
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return err
-	}
-	file, err := os.OpenFile(target, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
-	if err != nil {
-		return err
-	}
-	// Hide ReadFrom so io.CopyBuffer uses the archive's shared buffer.
-	_, copyErr := io.CopyBuffer(struct{ io.Writer }{file}, reader, buffer)
-	closeErr := file.Close()
-	if copyErr != nil {
-		return copyErr
-	}
-	return closeErr
-}
-
-func stripFirstComponent(name string) string {
-	name = strings.TrimPrefix(filepath.ToSlash(name), "./")
-	parts := strings.SplitN(name, "/", 2)
-	if len(parts) < 2 {
-		return ""
-	}
-	return parts[1]
-}
-
-type pkgLink struct {
-	abs string
-	rel string
-}
-
-type packageFiles map[string][]pkgLink
-
-func (cache packageFiles) get(store string) ([]pkgLink, error) {
-	if files, ok := cache[store]; ok {
-		return files, nil
-	}
-	files, err := collectPkgFiles(store)
-	if err != nil {
-		return nil, err
-	}
-	cache[store] = files
-	return files, nil
-}
-
-func collectPkgFiles(store string) ([]pkgLink, error) {
-	var files []pkgLink
-	resolvedStore, err := filepath.EvalSymlinks(store)
-	if err != nil {
-		return nil, err
-	}
-	active := make(map[string]bool)
-	var walkDir func(string, string, string) error
-	walkDir = func(path, rel, resolved string) error {
-		if resolved != resolvedStore && !withinRoot(resolvedStore, resolved) {
-			return fmt.Errorf("directory link %s escapes package store", path)
-		}
-		if active[resolved] {
-			return fmt.Errorf("directory link cycle at %s", path)
-		}
-		active[resolved] = true
-		defer delete(active, resolved)
-
-		entries, err := os.ReadDir(path)
+		target, err := filepath.Rel(filepath.Dir(destination), filepath.Join("store", packageName, name))
 		if err != nil {
 			return err
 		}
-		for _, entry := range entries {
-			childAbs := filepath.Join(path, entry.Name())
-			childRel := filepath.Join(rel, entry.Name())
-			if childRel == metaFile {
-				continue
+		if info, err := root.Lstat(destination); err == nil {
+			if info.Mode()&os.ModeSymlink == 0 {
+				return fmt.Errorf("refusing to replace non-symlink %s", filepath.Join(prefix, destination))
 			}
-			if entry.Type()&os.ModeSymlink != 0 {
-				targetInfo, statErr := os.Stat(childAbs)
-				if statErr == nil && targetInfo.IsDir() {
-					target, err := filepath.EvalSymlinks(childAbs)
-					if err != nil {
-						return err
-					}
-					if err := walkDir(childAbs, childRel, target); err != nil {
-						return err
-					}
-					continue
-				}
-				if statErr != nil && !os.IsNotExist(statErr) {
-					return statErr
-				}
-			} else if entry.IsDir() {
-				if err := walkDir(childAbs, childRel, filepath.Join(resolved, entry.Name())); err != nil {
+			current, err := root.Readlink(destination)
+			if err != nil || current == target {
+				if err != nil {
 					return err
 				}
 				continue
 			}
-			files = append(files, pkgLink{abs: childAbs, rel: childRel})
+			if err := root.Remove(destination); err != nil {
+				return err
+			}
+		} else if !os.IsNotExist(err) {
+			return err
 		}
-		return nil
+		if err := root.Symlink(target, destination); err != nil {
+			return err
+		}
 	}
-	if err := walkDir(store, "", resolvedStore); err != nil {
-		return nil, err
-	}
-	return files, nil
+	return nil
 }
 
-func linkPkg(prefix, name string) error {
-	return linkPkgInto(prefix, name, prefix)
-}
-
-func linkPkgInto(prefix, name, root string) error {
-	files, err := collectPkgFiles(storePath(prefix, name))
+func unlinkPackage(prefix, packageName string, targets []string) error {
+	files, err := packageFiles(storePath(prefix, packageName))
 	if err != nil {
 		return err
 	}
-	return linkFilesInto(files, root)
-}
-
-func linkFilesInto(files []pkgLink, root string) error {
-	var previousDir string
-	for _, file := range files {
-		dest := filepath.Join(root, file.rel)
-		dir := filepath.Dir(dest)
-		if dir != previousDir {
-			if err := ensureAggregateDir(root, dir); err != nil {
-				return err
-			}
-			previousDir = dir
-		}
-		relativeTarget, err := filepath.Rel(filepath.Dir(dest), file.abs)
-		if err != nil {
-			return err
-		}
-		info, err := os.Lstat(dest)
-		if err == nil && info.IsDir() && info.Mode()&os.ModeSymlink == 0 {
-			return fmt.Errorf("%s is a directory", dest)
-		}
-		if err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		if err == nil && info.Mode()&os.ModeSymlink != 0 {
-			target, err := os.Readlink(dest)
+	root, err := os.OpenRoot(prefix)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	for _, linkTo := range targets {
+		for _, name := range files {
+			destination := filepath.Join(linkTo, name)
+			target, err := filepath.Rel(filepath.Dir(destination), filepath.Join("store", packageName, name))
 			if err != nil {
 				return err
 			}
-			if target == relativeTarget {
+			current, err := root.Readlink(destination)
+			if os.IsNotExist(err) || errors.Is(err, unix.EINVAL) {
 				continue
 			}
-		}
-		if err := os.Remove(dest); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		if err := os.Symlink(relativeTarget, dest); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func ensureAggregateDir(root, dir string) error {
-	rel, err := filepath.Rel(root, dir)
-	if err != nil {
-		return err
-	}
-	if rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
-		return fmt.Errorf("directory %s escapes aggregate root", dir)
-	}
-	current := filepath.Clean(root)
-	if err := os.MkdirAll(current, 0o755); err != nil {
-		return err
-	}
-	if rel == "." {
-		return nil
-	}
-	for _, part := range strings.Split(rel, string(os.PathSeparator)) {
-		current = filepath.Join(current, part)
-		info, err := os.Lstat(current)
-		if os.IsNotExist(err) {
-			if err := os.Mkdir(current, 0o755); err != nil {
+			if err != nil {
 				return err
 			}
-			continue
-		}
-		if err != nil {
-			return err
-		}
-		if info.IsDir() && info.Mode()&os.ModeSymlink == 0 {
-			continue
-		}
-		if err := os.RemoveAll(current); err != nil {
-			return err
-		}
-		if err := os.Mkdir(current, 0o755); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func unlinkPkg(prefix, name string) error {
-	return unlinkPkgFrom(prefix, name, prefix)
-}
-
-func unlinkPkgFrom(prefix, name, root string) error {
-	files, err := collectPkgFiles(storePath(prefix, name))
-	if err != nil {
-		return err
-	}
-	return unlinkFilesFrom(files, root)
-}
-
-func unlinkFilesFrom(files []pkgLink, root string) error {
-	var previousDir string
-	for _, file := range files {
-		dest := filepath.Join(root, file.rel)
-		dir := filepath.Dir(dest)
-		if dir != previousDir {
-			if err := rejectSymlinkParents(root, dest); err != nil {
-				return fmt.Errorf("%s has unsafe parent: %w", dest, err)
-			}
-			previousDir = dir
-		}
-		owned, err := symlinkPointsTo(dest, file.abs)
-		if os.IsNotExist(err) {
-			continue
-		}
-		if err != nil {
-			return err
-		}
-		if owned {
-			if err := os.Remove(dest); err != nil {
-				return err
+			if current == target {
+				if err := root.Remove(destination); err != nil {
+					return err
+				}
 			}
 		}
 	}
 	return nil
 }
 
-func symlinkPointsTo(link, target string) (bool, error) {
-	info, err := os.Lstat(link)
-	if err != nil {
-		return false, err
+func replaceStore(prefix, packageName, staged string) error {
+	store := storePath(prefix, packageName)
+	backup := staged + ".old"
+	if _, err := os.Lstat(store); err == nil {
+		if err := os.Rename(store, backup); err != nil {
+			return err
+		}
+		if err := os.Rename(staged, store); err != nil {
+			return errors.Join(err, os.Rename(backup, store))
+		}
+		return os.RemoveAll(backup)
+	} else if !os.IsNotExist(err) {
+		return err
 	}
-	if info.Mode()&os.ModeSymlink == 0 {
-		return false, nil
-	}
-	linkTarget, err := os.Readlink(link)
-	if err != nil {
-		return false, err
-	}
-	if !filepath.IsAbs(linkTarget) {
-		linkTarget = filepath.Join(filepath.Dir(link), linkTarget)
-	}
-	return filepath.Clean(linkTarget) == filepath.Clean(target), nil
+	return os.Rename(staged, store)
 }
 
-// placeStore swaps a staged package into place. It is deliberately
-// non-transactional: any existing store and its links are removed first, so a
-// failure can leave a partial state that a re-run cleans up. This fits the
-// single-user, idempotent "pull into a prefix" use case.
-func placeStore(prefix, name, staged string, wasLinked, linked bool) error {
-	store := storePath(prefix, name)
-	if wasLinked {
-		if err := unlinkPkg(prefix, name); err != nil {
-			return fmt.Errorf("%s: unlink failed: %w", name, err)
-		}
-	}
-	if err := os.RemoveAll(store); err != nil {
+func withPrefixLock(prefix string, operation func() error) error {
+	if err := ensureStore(prefix); err != nil {
 		return err
 	}
-	if err := os.Rename(staged, store); err != nil {
+	lock, err := os.OpenFile(filepath.Join(storeRoot(prefix), ".lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
 		return err
 	}
-	if linked {
-		if err := linkPkg(prefix, name); err != nil {
-			return fmt.Errorf("%s: link failed: %w", name, err)
-		}
+	if err := unix.Flock(int(lock.Fd()), unix.LOCK_EX); err != nil {
+		_ = lock.Close()
+		return err
+	}
+	operationErr := operation()
+	unlockErr := unix.Flock(int(lock.Fd()), unix.LOCK_UN)
+	return errors.Join(operationErr, unlockErr, lock.Close())
+}
+
+func ensureStore(prefix string) error {
+	if err := os.MkdirAll(prefix, 0o755); err != nil {
+		return err
+	}
+	root, err := os.OpenRoot(prefix)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if err := root.Mkdir("store", 0o755); err != nil && !os.IsExist(err) {
+		return err
+	}
+	info, err := root.Lstat("store")
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("%s is not a real directory", storeRoot(prefix))
 	}
 	return nil
 }
