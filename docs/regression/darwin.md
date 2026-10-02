@@ -10,7 +10,6 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 
 | 包 | 定制 | 回归 | 原因与保留边界 | 回归判据 | commit | 来源 |
 | ---------------------------- | -------------------- | -- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------ | ---------------------------------------------------------------------------------- |
-| `7zz` | 📌 `gcc15-pin` | ✅ | 与 Linux 共用经全平台验证的 GCC 15 nixpkgs revision；当前 pin 的直接原因是 Linux 静态链接失败 | Darwin 用 unstable 构建且只动态链接系统库 | — | `packages/upstream.nix`, `flake.nix` |
 | `artifact-darwin-cgo-resolv` | 🩹 公共 artifact patch | ✅ | 修正 Go/CGO 的 Nix resolver load command | 按 artifact 文档绕过修正后，全部 consumer 无需替换 | — | `cmd/artifact/binary.go`, `cmd/artifact/binary_test.go`, `lib/make-artifacts.nix` |
 | `aria2` | 📌 `24.11` + 📦 `bin` output | ❌ | unstable 静态 darwin 缺 iconv 符号链接失败；CLI 位于独立 `bin` output | pin 已确认必要；多 output 选择是发布边界 | 624af665418d | `packages/upstream.nix` |
 | `autoconf` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/autoconf/` |
@@ -27,7 +26,6 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `git-filter-repo` | 📦 本地 | ❌ | Python sibling runtime；macOS 暂用宿主 Python | runtime packaging 不会因上游构建修复消失 | — | `packages/pythonPackages/git-filter-repo.nix` |
 | `ghostscript` | 🩹 本地 | ✅ | 与 Linux 共用静态 `gs` target override，避免上游固定的 shared `libgs` 构建路径 | `pkgsStatic.ghostscript_headless` 直接生成只依赖系统库的 `gs` 后删除 override | — | `packages/ghostscript/` |
 | `poppler` | 🩹 + 📦 本地 | 🟡 | 静态依赖裁剪与链接修正；Darwin fontconfig/HarfBuzz 修正；相对资源包装 | static fontconfig、HarfBuzz 与 poppler-utils 可直接构建并通过测试后删除构建 workaround；可搬运资源打包保留 | — | `packages/poppler/` |
-| `gnupg` | 📦 override | ❌ | 明确启用 minimal 并关闭 GUI | feature selection 是产品决策 | — | `packages/gnupg/` |
 | `golangci-lint` | 📦 native selection | ✅ | native；resolver 由 artifact 修正 | `pkgsStatic` 可构建并 portable 后恢复默认 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go` |
 | `gost` | 📦 native selection | ✅ | native；resolver 由 artifact 修正 | `pkgsStatic` 可构建并 portable 后恢复默认 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go` |
 | `krb5` | 🩹 本地 | ❌ | 禁 CCAPI + 移 DES const（静态 darwin 两处 undefined symbol） | 上游修复 CCAPI/DES 静态可见性后删 patch | 624af665418d | `packages/krb5/` |
@@ -50,7 +48,6 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `smartmontools` | 🩹 本地 | 🟡 | 关外部 drive DB + native autoreconfHook/hostname（避 static Perl） | static Perl 修复后删 build-tool override；CLI 配置保留 | dc5d91f84032 | `packages/smartmontools/darwin.nix`, `packages/default.nix` |
 | `supercronic` | 📦 native selection | ✅ | native；resolver 由 artifact 修正 | `pkgsStatic` 可构建并 portable 后恢复默认 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go` |
 | `tmux-plugins` | 📦 本地 | ❌ | 独立发布 `.tmux.conf` 数据 | 数据 bundle 是产品 | — | `packages/tmux-plugins/` |
-| `uv` | 📌 `25.11` | ❌ | unstable 静态 darwin aws-lc-sys cc-wrapper `posix_spawn failed` | 已确认必要，无可回归空间 | 624af665418d | `packages/upstream.nix` |
 | `vim` | 📦 本地 | ❌ | wrapper 相对设置 `VIMRUNTIME` | 可搬运 runtime 定位必须保留 | — | `packages/vim/` |
 | `vim-plugins` | 📦 本地 | ❌ | 聚合固定 Vim plugins | plugin bundle 是产品 | — | `packages/vim-plugins/` |
 | `wget` | 🩹 + 📦 本地 | 🟡 | native Perl build tool + CA wrapper | 恢复 checks/build tool 后保留 CA packaging | — | `packages/wget/` |

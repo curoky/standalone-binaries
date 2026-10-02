@@ -24,7 +24,12 @@
 
   _7zz = {
     alias = "7zz";
-    version = "gcc15-pin";
+    "x86_64-linux" = {
+      version = "gcc15-pin";
+    };
+    "aarch64-linux" = {
+      version = "gcc15-pin";
+    };
   };
   bash = {
     platforms = [
@@ -68,6 +73,9 @@
   };
   gettext = { };
   git-extras = { };
+  gnupgMinimal = {
+    alias = "gnupg";
+  };
   gnugrep = { };
   gnumake = { };
   gnupatch = { };
@@ -192,6 +200,14 @@
       "aarch64-linux"
     ];
     output = [ "bin" ];
+  };
+  glibcLocalesUtf8 = {
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
+    isStatic = false;
+    alias = "glibcLocales";
   };
   indent = {
     platforms = [
@@ -683,9 +699,5 @@
       version = "25.11";
     };
   };
-  uv = {
-    "aarch64-darwin" = {
-      version = "25.11";
-    };
-  };
+  uv = { };
 }
