@@ -26,6 +26,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `clang-tools-20` | 📦 本地 | ❌ | 固定 LLVM 20，只提取瘦身 `clang-format` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
 | `clang-tools-21` | 📦 本地 | ❌ | 固定 LLVM 21，只提取瘦身 `clang-format` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
 | `clang-tools-22` | 📦 本地 | ❌ | 固定 LLVM 22，只提取瘦身 `clang-format` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
+| `clang-tools-23` | 📦 本地 | ❌ | 固定 LLVM 23，只提取瘦身 `clang-format` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
 | `cloc` | 📦 本地 | ❌ | sibling Perl wrapper 使 install check 在无 sibling runtime 的沙箱中不可运行 | runtime packaging 与对应的 check 边界必须保留 | — | `packages/perlPackages/cloc.nix` |
 | `codex` | 🩹 本地 | 🟡 | CLI-only build、移除 store PATH wrapper、补 OpenSSL build tool | 上游 CLI 不再需要 code-mode-host 或 denoland 出 musl librusty_v8 后回 stock | b4fd65b198c5 | `packages/codex/` |
 | `cmake_3_27_9` | 📌 源码版本 + 🩹 | 🟡 | 保留 cstdint patch、`BUILD_TESTING=false`、openssl/curses 关闭 | 上游修复后删剩余 workaround，保留版本化 output | b4fd65b198c5 | `packages/cmake/3_27_9/` |
@@ -98,7 +99,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `shadow` | 🩹 + 📦 本地 | 🟡 | 关闭 libbsd 避免 musl `explicit_bzero` 测试 SIGABRT，并合并 `su` output | libbsd checks 修复后恢复 feature；保留完整命令集 packaging | b4fd65b198c5 | `packages/shadow/` |
 | `skaware-build-pkg-config` | 🩹 公共 | 🟡 | cross-static scope 注入 build-platform pkg-config | 上游 scope 正确 splice pkg-config 后删除公共 override | b4fd65b198c5 | `packages/static-build-tools.nix` |
 | `sudo` | 🩹 本地 | 🟡 | 去 pam（`--disable-pam`）纯静态；setuid 外部设置 | 上游 pam 可静态化后删 override；setuid 边界保留 | b4fd65b198c5 | `packages/sudo/` |
-| `tesseract` | 📦 本地 | ❌ | 真实二进制与完整语言数据使用相对路径 wrapper 共同打包 | 可搬运 tessdata 定位必须保留 | — | `packages/tesseract/` |
+| `tesseract` | 📦 本地 | ❌ | 真实二进制与 `tessdata_best` 的 `eng`/`chi_sim`/`chi_tra`/`osd` 使用相对路径 wrapper 共同打包，其他模型由外部 `TESSDATA_PREFIX` 提供 | 可搬运 tessdata 定位和中英文最高精度默认数据必须保留 | e12c65a91594 | `packages/tesseract/` |
 | `tmux-plugins` | 📦 本地 | ❌ | 独立发布 `.tmux.conf` 数据 | 数据 bundle 是产品 | — | `packages/tmux-plugins/` |
 | `tree-sitter` | 🩹 本地 | ✅ | rizin 依赖；精确删 `.so` 安装行（sed range 缺陷） | 上游修正 sed range 或静态不装 `.so` 后删 override | b4fd65b198c5 | `packages/regression/tree-sitter/` |
 | `vim` | 📦 本地 | ❌ | wrapper 相对设置 `VIMRUNTIME` | 可搬运 runtime 定位必须保留 | — | `packages/vim/` |
