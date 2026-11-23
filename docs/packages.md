@@ -61,7 +61,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `fzf` | ✅ | ✅ | ✅ |
 | `gawk` | ✅ | ✅ | ✅ |
 | `gdb` | ✅ 📌 | ✅ 📌 | — |
-| `gdu` | ✅ | — | ✅ |
+| `gdu` | 🩹 | — | ✅ |
 | `gettext` | ✅ | ✅ | ✅ |
 | `gh` | 🩹 | ✅ | ✅ |
 | `ghostscript` | 🩹 | — | 🩹 |
@@ -69,7 +69,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `git-absorb` | ✅ | — | ✅ |
 | `git-extras` | ✅ | ✅ | ✅ |
 | `git-filter-repo` | 🩹 | — | 🩹 |
-| `git-lfs` | ✅ | ✅ | ✅ |
+| `git-lfs` | ✅ | — | ✅ |
 | `glab` | ✅ | ✅ | ✅ |
 | `gnugrep` | ✅ | ✅ | ✅ |
 | `gnumake` | ✅ | ✅ | ✅ |
@@ -121,12 +121,12 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `nixcache` | ✅ | ✅ | ✅ |
 | `nixfmt` | ✅ | ✅ | — |
 | `openssh_gssapi` | 🩹 | — | — |
-| `openssl` | ✅ | ✅ | ✅ |
+| `openssl` | 🩹 | ✅ | ✅ |
 | `oras` | ✅ | ✅ | ✅ |
 | `parallel` | 🩹 | — | 🩹 |
 | `patchelf` | ✅ 📌 | — | ✅ |
 | `perl` | 🩹 | — | 🩹 |
-| `pkgconf` | ✅ | — | 🩹 |
+| `pkgconf` | 🩹 | — | 🩹 |
 | `pnpm` | 🩹 | — | ✅ |
 | `poppler` | 🩹 | — | 🩹 |
 | `postgresql` | 🩹 | — | 🩹 |
@@ -136,7 +136,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `rclone` | ✅ | ✅ | ✅ |
 | `revive` | ✅ | ✅ | ✅ |
 | `rime-plugins` | 🩹 | — | 🩹 |
-| `ripgrep` | ✅ | ✅ | ✅ |
+| `ripgrep` | ✅ | — | ✅ |
 | `rizin` | 🩹 | — | — |
 | `rsync` | ✅ | ✅ | 🩹 |
 | `ruff` | ✅ | ✅ | ✅ |
@@ -165,7 +165,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `xxd` | ✅ | ✅ | ✅ |
 | `xz` | ✅ | ✅ | ✅ |
 | `yazi` | ✅ | ✅ | ✅ |
-| `zellij` | ✅ | ✅ | — |
+| `zellij` | 🩹 | — | — |
 | `zip` | ✅ | ✅ | ✅ |
 | `zsh` | 🩹 | — | 🩹 |
 | `zsh-plugins` | 🩹 | — | 🩹 |
@@ -188,8 +188,8 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `clang18` | ✅ | ✅ |
 | `clang19` | ✅ | ✅ |
 | `clang20` | ✅ | ✅ |
-| `clang21` | ✅ | ✅ |
-| `clang22` | ✅ | ✅ |
+| `clang21` | 🩹 | ✅ |
+| `clang22` | 🩹 | ✅ |
 | `copyparty` | 🩹 | — |
 | `cronie` | ✅ | ✅ |
 | `dool` | 🩹 | — |
@@ -244,8 +244,9 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `s6-networking` | ✅ | — |
 | `s6-portable-utils` | ✅ | — |
 | `s6-rc` | 🩹 | — |
-| `shadow` | 🩹 | — |
+| `shadow` | ✅ | — |
 | `strace` | ✅ | ✅ |
+| `su` | ✅ | — |
 
 ## macOS only
 

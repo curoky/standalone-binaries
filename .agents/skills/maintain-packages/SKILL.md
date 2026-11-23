@@ -35,7 +35,7 @@ nix build .#probe.<system>.unstable.<attr>
 无依据地关闭检查。纯脚本不需要静态链接，但其解释器和资源必须可定位。
 
 可由 nixpkgs 修复替代的构建、依赖 workaround 放在 `packages/regression/<name>/`；
-长期的 wrapper、资源布局和产品配置留在普通包目录。仅内部使用的依赖不加入返回的
+长期的 wrapper、资源布局和产品配置留在普通包目录；混合定制遵循[包构建](../../../docs/package-strategies/AGENTS.md)的单文件边界，不为分类拆文件。仅内部使用的依赖不加入返回的
 包集合，仍在定制记录中跟踪其修正。
 
 Linux 使用 musl-static；macOS 优先静态链接非系统依赖，包内 dylib 按

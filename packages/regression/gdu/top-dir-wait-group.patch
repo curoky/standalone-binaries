@@ -1,0 +1,11 @@
+diff --git a/pkg/analyze/parallel_top_dir.go b/pkg/analyze/parallel_top_dir.go
+--- a/pkg/analyze/parallel_top_dir.go
++++ b/pkg/analyze/parallel_top_dir.go
+@@ -22,4 +22,5 @@
+ type TopDirAnalyzer struct {
+-	BaseAnalyzer
+-	linkedItems sync.Map
++	BaseAnalyzer
++	linkedItems sync.Map
++	wait        sync.WaitGroup
+ }

@@ -52,23 +52,23 @@ let
     busybox = pkgsStatic.callPackage ./busybox { };
     cmake_3_27_9 = pkgsStatic.callPackage ./cmake/3_27_9 { };
     cmake_4_1_2 = pkgsStatic.callPackage ./cmake/4_1_2 { };
-    ffmpeg = pkgsStatic.callPackage ./ffmpeg/linux.nix { };
+    ffmpeg = pkgsStatic.callPackage ./regression/ffmpeg/linux.nix { };
     graphviz = pkgsStatic.callPackage ./graphviz { };
     gnutar = pkgsStatic.callPackage ./regression/gnutar { };
     go = pkgsStatic.callPackage ./go { go = pkgsStatic.go_latest; };
     gh = pkgsStatic.callPackage ./regression/gh { tzdata = pkgs.tzdata; };
     gocryptfs = pkgsStatic.callPackage ./regression/gocryptfs { };
-    imagemagick = pkgsStatic.callPackage ./regression/imagemagick/linux.nix { };
+    imagemagick = pkgsStatic.callPackage ./imagemagick/linux.nix { };
+    gdu = pkgsStatic.callPackage ./regression/gdu { };
+    openssl = pkgsStatic.callPackage ./openssl { inherit (pkgs) symlinkJoin; };
     openssh_gssapi = pkgsStatic.callPackage ./openssh_gssapi { };
     poppler = pkgsStatic.callPackage ./poppler { };
+    pkgconf = pkgsStatic.callPackage ./pkgconf { };
     postgresql = pkgsStatic.callPackage ./postgresql { };
     protobuf_3_9_2 = pkgsStatic.callPackage ./protobuf/3_9_2 { };
     radare2 = pkgsStatic.callPackage ./radare2 { };
-    rizin = pkgsStatic.callPackage ./regression/rizin { };
-    shadow = pkgsStatic.callPackage ./shadow {
-      inherit (pkgs) symlinkJoin;
-    };
-    sudo = pkgsStatic.callPackage ./sudo { };
+    rizin = pkgsStatic.callPackage ./rizin { inherit (pkgs) symlinkJoin; };
+    sudo = pkgsStatic.callPackage ./regression/sudo { };
     tesseract = pkgsStatic.callPackage ./tesseract { };
     wget = pkgsStatic.callPackage ./wget/linux.nix { };
 
@@ -77,12 +77,21 @@ let
     codex = pkgsStatic.callPackage ./codex { };
     mise = pkgsStatic.callPackage ./mise { };
     pnpm = pkgsStatic.callPackage ./regression/pnpm/linux.nix { };
+    zellij = pkgsStatic.callPackage ./regression/zellij { };
 
     # Perl.
     perl = pkgsStatic.callPackage ./perlPackages/perl/linux.nix { };
     exiftool = pkgs.callPackage ./perlPackages/exiftool/linux.nix { };
 
     # LLVM / clang tooling.
+    clang21 = pkgsStatic.callPackage ./clang {
+      llvmPackages = pkgsStatic.llvmPackages_21;
+      inherit (pkgs) symlinkJoin;
+    };
+    clang22 = pkgsStatic.callPackage ./clang {
+      llvmPackages = pkgsStatic.llvmPackages_22;
+      inherit (pkgs) symlinkJoin;
+    };
     clang-tools-18 = mkClangTools {
       llvmPackages = pkgsStatic.llvmPackages_18;
       version = "18.0.0";
@@ -184,18 +193,15 @@ let
   darwin = {
     # Partial-static C packages.
     ffmpeg = pkgsStatic.callPackage ./ffmpeg/darwin.nix { };
-    imagemagick = pkgsStatic.callPackage ./regression/imagemagick/darwin.nix { };
+    imagemagick = pkgsStatic.callPackage ./imagemagick/darwin.nix { };
     krb5 = pkgsStatic.callPackage ./regression/krb5/darwin.nix { };
     poppler = pkgsStatic.callPackage ./poppler { };
     postgresql = pkgsStatic.callPackage ./postgresql/darwin.nix { };
     pkgconf = pkgsStatic.callPackage ./pkgconf { };
-    rsync = pkgsStatic.callPackage ./regression/rsync/darwin.nix {
+    rsync = pkgsStatic.callPackage ./rsync/darwin.nix {
       inherit (pkgs) libiconv;
-      nativeCC = pkgs.stdenv.cc;
     };
-    smartmontools = pkgsStatic.callPackage ./smartmontools/darwin.nix {
-      inherit (pkgs) autoreconfHook hostname;
-    };
+    smartmontools = pkgsStatic.callPackage ./smartmontools/darwin.nix { };
     tesseract = pkgsStatic.callPackage ./tesseract/darwin.nix {
       darwinLibiconv = pkgsStatic.darwin.libiconv.dev;
       nmedit = "${pkgs.cctools}/bin/nmedit";

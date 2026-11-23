@@ -7,10 +7,7 @@
 # 2. New process tests assume FHS coreutils paths and an env-based Python
 #    shebang, neither of which exists in the Nix sandbox. Point test-only code
 #    at native check tools instead of skipping its protocol coverage.
-# 3. The static musl test constructor runs before Rust captures argv, so its
-#    `--list` guard misses nextest's concurrent list processes and they race while
-#    resetting the shared fixture tree. Use nextest's explicit phase marker too.
-# 4. The rustup host-name test uses x86_64 musl as its alternate configured host,
+# 3. The rustup host-name test uses x86_64 musl as its alternate configured host,
 #    which equals this build's target and is correctly deduplicated. Use an
 #    aarch64 fixture so the test still covers distinct configured/build hosts.
 #
@@ -25,11 +22,6 @@
 
 mise.overrideAttrs (oldAttrs: {
   postPatch = ''
-    substituteInPlace ./src/testing.rs \
-      --replace-fail \
-        'std::env::args_os().any(|a| a == "--list")' \
-        'std::env::var_os("NEXTEST_TEST_PHASE").as_deref() == Some(std::ffi::OsStr::new("list")) || std::env::args_os().any(|a| a == "--list")'
-
     substituteInPlace ./crates/mise-util/src/agecrypt/fixtures/age-plugin-se.py \
       --replace-fail \
         '#!/usr/bin/env python3' \

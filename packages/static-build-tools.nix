@@ -1,12 +1,13 @@
 # 为静态包选择构建期工具；不替换 target runtime。
 #
 # 当前问题与修正：
-# - Graphite2/Rizin 的组合 Python 环境丢失 splice metadata，Node/rsync 的
+# - Graphite2/Rizin 的组合 Python 环境丢失 splice metadata，rsync 的
 #   hooks 也需执行 Python。向 producer 注入 native Python。
 # - Wget、Rizin 将生成工具放进 target 依赖；注入 native Perl。
+# - Rizin 缺 native CC；Git LFS generator、rsync checks 与 Smartmontools
+#   的 autoreconf/hostname 也需 build-platform 工具。
 # - AWS-LC 的 Go symbol generator 继承 cross compiler 默认值；注入原生 Go，
 #   对纯 Go 构建工具禁用 CGO，避免 SSL test runner 混用 native runtime 与 target CC。
-# - Darwin 的 tzdata now.ck 使用发布时刻，避免 DST 切换后同一源码检查失效。
 # - Skaware scope 在正常 splicing 前解析 pkg-config；在 scope 内注入 native 工具。
 # - Go compiler 的三项资源 patch 将 tzdata/MIME/IANA store 路径嵌入 consumer；
 #   仅移除这些 patch，保留其余 compiler 行为。
@@ -63,21 +64,23 @@ lib.optionalAttrs prev.stdenv.hostPlatform.isStatic (
         if prev.stdenv.hostPlatform.isDarwin then nativePkgs.buildGoModule else prev.buildGoModule;
     };
   }
-  // lib.optionalAttrs (prev.stdenv.hostPlatform.isDarwin && prev ? tzdata) {
-    tzdata = import ./regression/tzdata { tzdata = prev.tzdata; };
+  // lib.optionalAttrs (prev.stdenv.hostPlatform.isLinux && prev ? rizin) {
+    rizin =
+      (prev.rizin.override {
+        perl = nativePkgs.perl;
+        python3 = nativePkgs.python3;
+      }).overrideAttrs
+        (old: {
+          depsBuildBuild = (old.depsBuildBuild or [ ]) ++ [ nativePkgs.stdenv.cc ];
+        });
   }
-  // lib.optionalAttrs (prev.stdenv.hostPlatform.isLinux && prev ? nodejs-slim_24) (
-    useNativeBuildTools "nodejs-slim_24" { python3 = nativePkgs.python3; }
-  )
-  // lib.optionalAttrs (prev.stdenv.hostPlatform.isLinux && prev ? nodejs-slim_26) (
-    useNativeBuildTools "nodejs-slim_26" { python3 = nativePkgs.python3; }
-  )
-  // lib.optionalAttrs (prev.stdenv.hostPlatform.isLinux && prev ? rizin) (
-    useNativeBuildTools "rizin" {
-      perl = nativePkgs.perl;
-      python3 = nativePkgs.python3;
-    }
-  )
+  // lib.optionalAttrs (prev.stdenv.hostPlatform.isLinux && prev ? git-lfs) {
+    git-lfs = import ./regression/git-lfs {
+      inherit lib;
+      git-lfs = prev.git-lfs;
+      nativeGo = nativePkgs.go;
+    };
+  }
   // lib.optionalAttrs (prev.stdenv.hostPlatform.isLinux && prev ? skawarePackages) {
     skawarePackages = prev.skawarePackages.overrideScope (
       _: skawarePrev: {
@@ -87,8 +90,17 @@ lib.optionalAttrs prev.stdenv.hostPlatform.isStatic (
       }
     );
   }
-  // lib.optionalAttrs (prev.stdenv.hostPlatform.isDarwin && prev ? rsync) (
-    useNativeBuildTools "rsync" { python3 = nativePkgs.python3; }
+  // lib.optionalAttrs (prev.stdenv.hostPlatform.isDarwin && prev ? rsync) {
+    # partial-protected retry test needs native cc -dynamiclib.
+    # Remove when stock declares its build-platform check compiler.
+    rsync = (prev.rsync.override { python3 = nativePkgs.python3; }).overrideAttrs (old: {
+      nativeCheckInputs = (old.nativeCheckInputs or [ ]) ++ [ nativePkgs.stdenv.cc ];
+    });
+  }
+  // lib.optionalAttrs (prev.stdenv.hostPlatform.isDarwin && prev ? smartmontools) (
+    useNativeBuildTools "smartmontools" {
+      inherit (nativePkgs) autoreconfHook hostname;
+    }
   )
   // lib.optionalAttrs (prev.stdenv.hostPlatform.isDarwin && prev ? wget) (
     useNativeBuildTools "wget" { perlPackages = nativePkgs.perlPackages; }

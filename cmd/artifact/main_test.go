@@ -148,6 +148,23 @@ func TestRewriteTextFilePreservesShebangArguments(t *testing.T) {
 	}
 }
 
+func TestRewriteTextFilePreservesQuotedValues(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "script")
+	mustWriteFile(t, path, "#!/bin/sh\ndouble=\"/nix/store/0123456789abcdfghijklmnpqrsvwxyz-python3\"\nsingle='/nix/store/0123456789abcdfghijklmnpqrsvwxyz-lib+foo_1.0'\nprintf '%s|%s\\n' \"$double\" \"$single\"\n", 0o555)
+	if err := rewriteTextFile(path); err != nil {
+		t.Fatal(err)
+	}
+	output, err := exec.Command(path).CombinedOutput()
+	if err != nil {
+		t.Fatalf("execute rewritten script: %v\n%s", err, output)
+	}
+	if string(output) != "|\n" {
+		t.Fatalf("script output=%q", output)
+	}
+}
+
 func TestArchiveIsDeterministic(t *testing.T) {
 	t.Parallel()
 

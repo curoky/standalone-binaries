@@ -19,6 +19,11 @@
 - `已测 unstable`：最后一次实际测试移除修正所用的 unstable 短 rev；未测填 `—`。
 - `来源`：选择或实现路径。公共修正和内部依赖单独列行，名称未必是 flake package attr。
 
+纯构建、依赖和测试修正放 `packages/regression/`；兼有 wrapper、资源、版本或产品
+配置的文件保留完整实现，并在注释中区分删除条件，不为分类拆文件。实际共用的依赖
+按 producer 维护，公共 build tools 在 `packages/static-build-tools.nix` 接线。
+本表同时追踪构建修正和产品包装。
+
 跨平台定制分别登记。内部依赖也保留记录，验证时构建其消费方；取消独立发布不代表
 修正已删除。ARM64 Linux 不使用其他表中的本地包或 build-tool overlay。
 

@@ -89,6 +89,10 @@
   ninja = { };
   openssl = {
     output = [ "bin" ];
+    platforms = [
+      "aarch64-linux"
+      "aarch64-darwin"
+    ];
   };
   patchelf = {
     platforms = [
@@ -105,12 +109,24 @@
   sqlite = {
     output = [ "bin" ];
   };
+  shadow = {
+    platforms = [ "x86_64-linux" ];
+  };
+  "shadow.su" = {
+    platforms = [ "x86_64-linux" ];
+    output = [ "su" ];
+    alias = "su";
+  };
   tree = { };
   tzdata = {
     output = [ "out" ];
   };
   unzip = { };
-  util-linux = { };
+  util-linux = {
+    "x86_64-linux" = {
+      output = [ "bin" ];
+    };
+  };
   xxd = { };
   xz = {
     output = [ "bin" ];
@@ -160,20 +176,18 @@
     platforms = [ "aarch64-darwin" ];
   };
   procs = { };
-  ripgrep = { };
+  ripgrep = {
+    platforms = [
+      "x86_64-linux"
+      "aarch64-darwin"
+    ];
+  };
   ruff = { };
   starship = { };
   tokei = { };
   watchexec = { };
   yazi-unwrapped = {
     alias = "yazi";
-  };
-  zellij-unwrapped = {
-    platforms = [
-      "x86_64-linux"
-      "aarch64-linux"
-    ];
-    alias = "zellij";
   };
 
   ## ---- linux only -------------------------------------------------------
@@ -288,9 +302,6 @@
       "x86_64-linux"
       "aarch64-linux"
     ];
-  };
-  pkgconf = {
-    platforms = [ "x86_64-linux" ];
   };
   qemu-user = {
     platforms = [
@@ -467,10 +478,7 @@
     };
   };
   gdu = {
-    platforms = [
-      "x86_64-linux"
-      "aarch64-darwin"
-    ];
+    platforms = [ "aarch64-darwin" ];
     "aarch64-darwin" = {
       isStatic = false;
     };
@@ -485,6 +493,10 @@
     };
   };
   git-lfs = {
+    platforms = [
+      "x86_64-linux"
+      "aarch64-darwin"
+    ];
     "aarch64-darwin" = {
       isStatic = false;
     };
@@ -630,6 +642,12 @@
       "aarch64-linux"
     ];
     alias = "clang18";
+    "x86_64-linux" = {
+      output = [
+        "out"
+        "lib"
+      ];
+    };
   };
   "llvmPackages_19.clang-unwrapped" = {
     platforms = [
@@ -637,6 +655,12 @@
       "aarch64-linux"
     ];
     alias = "clang19";
+    "x86_64-linux" = {
+      output = [
+        "out"
+        "lib"
+      ];
+    };
   };
   "llvmPackages_20.clang-unwrapped" = {
     platforms = [
@@ -644,24 +668,27 @@
       "aarch64-linux"
     ];
     alias = "clang20";
+    "x86_64-linux" = {
+      output = [
+        "out"
+        "lib"
+      ];
+    };
   };
   "llvmPackages_21.clang-unwrapped" = {
-    platforms = [
-      "x86_64-linux"
-      "aarch64-linux"
-    ];
+    platforms = [ "aarch64-linux" ];
     alias = "clang21";
   };
   "llvmPackages_22.clang-unwrapped" = {
-    platforms = [
-      "x86_64-linux"
-      "aarch64-linux"
-    ];
+    platforms = [ "aarch64-linux" ];
     alias = "clang22";
   };
 
   ## ---- cross-platform with per-platform overrides -----------------------
   aria2 = {
+    "x86_64-linux" = {
+      output = [ "bin" ];
+    };
     "aarch64-darwin" = {
       version = "24.11";
       output = [ "bin" ];

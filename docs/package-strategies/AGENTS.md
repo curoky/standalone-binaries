@@ -16,6 +16,8 @@
 
 Linux target 使用 musl，build tools 可复用 glibc 工具链。
 正式包递归检查 native input 的 host platform 是否等于 consumer 的 build platform。
+公共修正由 [`packages/static-overrides.nix`](../../packages/static-overrides.nix) 汇总；
+`lib/make-system-outputs.nix` 负责构建环境与输出组装，不维护具体包修正。
 构建期工具选择和局部 overlay 见 [Build tools](build-tools.md)。
 
 Manifest schema 见 [`packages/upstream.nix`](../../packages/upstream.nix)，校验由
@@ -42,7 +44,8 @@ nix flake check --all-systems --no-build
 - 共享工具链或 runtime 的包可共用目录，不再增加子级 index。
   `packages/regression/<name>/` 收纳有望由 nixpkgs 修复替代的构建或依赖 workaround，
   可包含需要逐项回归的修正；文件头说明可上游的部分。产品 wrapper、资源布局和功能配置
-  留在对应包目录。
+  留在对应包目录。一个文件同时包含两类定制时保留完整实现，用注释区分删除条件，
+  不为分类拆出额外转发或包装层；实际共用的依赖修正按 producer 提取。
 - 只有面向独立使用的工具才返回到包集合。仅供其他包使用的库和 helper 在
   `packages/default.nix` 的 `let` 中接线，随消费方构建，不生成独立 artifact。
 - 资源 wrapper 根据自身路径定位真实入口、数据和 helper；同级 runtime wrapper 根据

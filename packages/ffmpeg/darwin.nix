@@ -24,18 +24,15 @@
 {
   stdenv,
   ffmpeg-headless,
-  lame,
+  callPackage,
   removeReferencesTo,
-  x265,
 }:
 
 let
   ffmpeg_static =
     (ffmpeg-headless.override {
-      lame = lame.override { decoderSupport = false; };
-      x265 = (x265.override { multibitdepthSupport = false; }).overrideAttrs (_: {
-        postInstall = "";
-      });
+      lame = callPackage ../regression/lame { };
+      x265 = callPackage ../regression/x265 { multibitdepthSupport = false; };
       withOpenapv = false;
       withOpus = false;
       withDav1d = false;

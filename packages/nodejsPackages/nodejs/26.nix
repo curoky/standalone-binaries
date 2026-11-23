@@ -1,23 +1,23 @@
 # Node.js 26 — versioned musl-static runtime.
 #
 # Why local:
-# 1. Gyp imports ctypes, which the static target Python cannot load. The shared
-#    static package set therefore supplies build-platform Python.
-# 2. Ada's tests expect fuzzer executables that its static build does not
+# 1. Ada's tests expect fuzzer executables that its static build does not
 #    produce, so disable only that dependency's checks.
-# 3. LIEF forces Python bindings, reaching a pydantic-core cdylib that the
+# 2. LIEF forces Python bindings, reaching a pydantic-core cdylib that the
 #    static Rust target cannot build. Node needs only LIEF's C/C++ library, so
 #    remove the Python output and propagated Python closure.
-# 4. Temporal's install check invokes unprefixed pkg-config and runs target test
+# 3. Temporal's install check invokes unprefixed pkg-config and runs target test
 #    programs in the cross sandbox. Disable that dependency check only.
-# 5. Static stdenv appends autotools flags that Node's Python configure script
+# 4. Static stdenv appends autotools flags that Node's Python configure script
 #    rejects; remove `--enable-static` and `--disable-shared` from that input.
-# 6. System Brotli, simdutf and merve archives have link-order or version
+# 5. System Brotli, simdutf and merve archives have link-order or version
 #    mismatches. Use Node's mutually matched bundled copies.
-# 7. Node's checks build `.node` shared addons with a non-PIC static CRT and fail
+# 6. Node's checks build `.node` shared addons with a non-PIC static CRT and fail
 #    on `__TMC_END__` relocations, so checks remain disabled.
-# 8. Dependency overrides are guarded by `hostPlatform.isStatic`; applying them
+# 7. Dependency overrides are guarded by `hostPlatform.isStatic`; applying them
 #    to build-platform copies would invalidate cached CMake/LLVM/Rust toolchains.
+# 8. The static adapter propagates dependency development outputs into `out`,
+#    violating Node's closure checks. Keep them as build-only inputs.
 #
 # The Node 26 output is a product version. Regress each build workaround
 # independently when stock `pkgsStatic.nodejs_26` supports it.
@@ -104,7 +104,8 @@ let
       !(lib.hasInfix "brotli" (p.name or ""))
       && !(lib.hasInfix "simdutf" (p.name or ""))
       && !(lib.hasInfix "merve" (p.name or ""))
-    ) (old.buildInputs or [ ]);
+    ) ((old.buildInputs or [ ]) ++ (old.propagatedBuildInputs or [ ]));
+    propagatedBuildInputs = [ ];
     # The check phase builds native test addons (test/js-native-api/*,
     # build-{js-native,node}-api-tests) which link `.node` shared objects.
     # Under the fully static (musl) gcc toolchain that fails with `relocation

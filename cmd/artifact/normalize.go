@@ -15,9 +15,10 @@ import (
 )
 
 var (
-	storeShebangPattern   = regexp.MustCompile(`(?m)^#![ \t]*/nix/store/[a-z0-9._-]+/bin/([^ \t\r\n]+)([^\r\n]*)`)
-	storeBinPattern       = regexp.MustCompile(`/nix/store/[a-z0-9._-]+/bin/`)
-	storePathPattern      = regexp.MustCompile(`/nix/store/[a-z0-9]{32}-[^[:space:]:/()<>]*`)
+	storeShebangPattern = regexp.MustCompile(`(?m)^#![ \t]*/nix/store/[a-z0-9._-]+/bin/([^ \t\r\n]+)([^\r\n]*)`)
+	storeBinPattern     = regexp.MustCompile(`/nix/store/[a-z0-9._-]+/bin/`)
+	// Match store-name characters so surrounding quotes and syntax survive.
+	storePathPattern      = regexp.MustCompile(`/nix/store/[a-z0-9]{32}-[a-zA-Z0-9+._?=-]+`)
 	storeReferencePattern = regexp.MustCompile(
 		`/nix/store/[a-z0-9]{32}-`,
 	)

@@ -3,8 +3,8 @@
 # Why local:
 # 1. Stock features pull in `nss -> p11-kit`, which is rejected on static hosts.
 #    Build Poppler's minimal CLI utility set instead.
-# 2. OpenJPEG reaches a libtiff/giflib path that still requires a shared library;
-#    disable it together with upstream tests that exercise unavailable targets.
+# 2. Darwin's OpenJPEG dependency path and checks have not been revalidated;
+#    retain those reductions there. Linux uses stock OpenJPEG and all checks.
 # 3. The minimal build omits private static archives needed by the CLI link:
 #    fontconfig, freetype, expat, bzip2, brotli and graphite2. Patch CMakeLists in
 #    dependency order so every symbol resolves.
@@ -18,6 +18,7 @@
 # packaging are product decisions.
 {
   lib,
+  callPackage,
   stdenv,
   poppler-utils,
   harfbuzz,
@@ -55,20 +56,7 @@ let
     exec "$root/bin/_''${0##*/}" "$@"
   '';
   fontconfigForPoppler =
-    if stdenv.hostPlatform.isDarwin then
-      fontconfig.overrideAttrs (oldAttrs: {
-        # fontconfig's Meson check misses xlocale.h with the static Darwin SDK,
-        # but fcint.h needs its LC_*_MASK definitions. Its path tests also
-        # assume /tmp is not canonicalized to macOS's /private/tmp.
-        doCheck = false;
-        postPatch = (oldAttrs.postPatch or "") + ''
-          substituteInPlace src/fcint.h \
-            --replace-fail $'#include <locale.h>\n#include <math.h>' \
-                           $'#include <locale.h>\n#include <xlocale.h>\n#include <math.h>'
-        '';
-      })
-    else
-      fontconfig;
+    if stdenv.hostPlatform.isDarwin then callPackage ../regression/fontconfig { } else fontconfig;
   harfbuzzForPoppler =
     let
       harfbuzzWithGraphite2 = harfbuzz.override {
@@ -128,15 +116,19 @@ in
   fontconfig = fontconfigForPoppler;
 }).overrideAttrs
   (oldAttrs: {
-    # Linux musl-static stock poppler-utils first pulls in nss -> p11-kit, then
-    # openjpeg -> libtiff -> giflib. The utils we ship do not need either chain.
-    propagatedBuildInputs = lib.subtractLists [ openjpeg ] oldAttrs.propagatedBuildInputs;
-    doCheck = false;
+    propagatedBuildInputs =
+      if stdenv.hostPlatform.isDarwin then
+        lib.subtractLists [ openjpeg ] oldAttrs.propagatedBuildInputs
+      else
+        oldAttrs.propagatedBuildInputs;
+    doCheck = stdenv.hostPlatform.isLinux;
     patches = (oldAttrs.patches or [ ]) ++ [ ./relative-data-dir.patch ];
-    cmakeFlags = (oldAttrs.cmakeFlags or [ ]) ++ [
-      "-DENABLE_LIBOPENJPEG=OFF"
-      "-DBUILD_TESTING=OFF"
-    ];
+    cmakeFlags =
+      (oldAttrs.cmakeFlags or [ ])
+      ++ lib.optionals stdenv.hostPlatform.isDarwin [
+        "-DENABLE_LIBOPENJPEG=OFF"
+        "-DBUILD_TESTING=OFF"
+      ];
     postPatch = (oldAttrs.postPatch or "") + ''
       substituteInPlace CMakeLists.txt \
         --replace-fail ${lib.escapeShellArg popplerLibsOld} ${lib.escapeShellArg popplerLibsNew} \
