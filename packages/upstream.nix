@@ -160,9 +160,7 @@
     platforms = [ "aarch64-darwin" ];
   };
   procs = { };
-  ripgrep = {
-    platforms = [ "aarch64-darwin" ];
-  };
+  ripgrep = { };
   ruff = { };
   starship = { };
   tokei = { };

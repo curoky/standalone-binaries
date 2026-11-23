@@ -91,7 +91,6 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `radare2` | 📦 本地 | ❌ | stock 编译通过，但 baked prefix 使搬迁后类型库缺失；相对 wrapper 设置原生 `R2_PREFIX` | 上游按 executable 相对定位 SDB 数据后再评估包装 | — | `packages/radare2/` |
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
 | `rizin` | 🩹 本地 | ✅ | native cc/wrap 与 libdemangle 静态构建修正 | 上游逐项补齐后删除对应 override | f4a03c008967 | `packages/regression/rizin/` |
-| `ripgrep` | 🩹 本地 | ✅ | Cargo hook 禁止隐式 vendored Jemalloc，但 stock 15.2.0 缺少 `rust-jemalloc-sys`，命中不存在的 `JEMALLOC_OVERRIDE` sentinel | stock 声明系统 Rust Jemalloc 并通过完整 checks、静态 artifact 与 PCRE2 smoke 后删除 | f4a03c008967 | `packages/regression/ripgrep/` |
 | `s6` | 🩹 本地 | 🟡 | 去 baked prefix patch | 输出无 store 路径 | b4fd65b198c5 | `packages/s6Packages/s6.nix` |
 | `s6-linux-init` | 🩹 + 📦 本地 | 🟡 | 去 baked prefix patch + symlinkJoin | 产物与生成脚本无 store 路径 | b4fd65b198c5 | `packages/s6Packages/s6-linux-init.nix` |
 | `s6-rc` | 🩹 本地 | 🟡 | 去 baked prefix patch | 产物与生成服务无 store 路径 | b4fd65b198c5 | `packages/s6Packages/s6-rc.nix` |
