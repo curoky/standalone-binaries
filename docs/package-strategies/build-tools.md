@@ -10,7 +10,11 @@ nixpkgs 通过 splicing 选择依赖平台；组合 derivation、内部 scope �
 丢失这层信息。先检查失败工具实际所属平台和执行阶段。
 
 [static-build-tools.nix](../../packages/static-build-tools.nix) 在 producer 处
-注入当前 channel 的 native build tools。它只应用于 x86_64 Linux 和 Darwin 正式包。
+注入当前 channel 的 native build tools，复杂 producer 修正在 `packages/regression/` 实现。它只应用于 x86_64 Linux 和 Darwin 正式包。
+公共修正由 [static-overrides.nix](../../packages/static-overrides.nix) 汇总，
+`lib/make-system-outputs.nix` 只接入该 overlay，不维护具体包。
+`tzdata` 的源码时间/checks 修正属于数据包，在公共入口按 Darwin static target 接线，
+覆盖所有消费方。
 不要把整个 `pkgsStatic.python3`、`pkgsStatic.perl` 或其 package set 改成 native，
 否则会破坏静态 runtime 和需要 target interpreter library 的包。
 

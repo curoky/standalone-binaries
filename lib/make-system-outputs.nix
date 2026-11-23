@@ -28,7 +28,7 @@ let
           rawPkgsStatic
         else
           rawPkgsStatic.extend (
-            import ../packages/static-build-tools.nix {
+            import ../packages/static-overrides.nix {
               inherit (base) lib;
               goBuildPkgs = rawPkgsStatic.buildPackages;
               nativePkgs = base;

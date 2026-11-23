@@ -25,23 +25,19 @@
 #     side archives that are not installed. Keep a self-contained 8-bit archive.
 # 11. libbluray and FFmpeg both export `dec_init`; the duplicate global symbol
 #     makes the fully static ffmpeg executable impossible to link.
-# 12. musl gives new threads a roughly 128 KiB default stack, but FFmpeg 9's
-#     MPEG-TS PAT parser puts a `struct Program` larger than that on its input
-#     thread stack. Record a 2 MiB PT_GNU_STACK size to prevent stack overflow.
 #
 # Restore each feature independently when its complete dependency chain builds
 # as musl-static and the resulting artifact has no Nix store references.
 {
   ffmpeg-headless,
-  lame,
+  callPackage,
   libssh,
   soxr,
   svt-av1,
-  x265,
 }:
 
-(ffmpeg-headless.override {
-  lame = lame.override { decoderSupport = false; };
+ffmpeg-headless.override {
+  lame = callPackage ../lame { };
   libssh = libssh.overrideAttrs (old: {
     postFixup = old.postFixup + ''
       substituteInPlace $dev/lib/pkgconfig/libssh.pc \
@@ -57,9 +53,7 @@
       flag: if flag == "-DSVT_AV1_LTO=ON" then "-DSVT_AV1_LTO=OFF" else flag
     ) old.cmakeFlags;
   });
-  x265 = (x265.override { multibitdepthSupport = false; }).overrideAttrs {
-    postInstall = "";
-  };
+  x265 = callPackage ../x265 { multibitdepthSupport = false; };
   withBluray = false;
   withOpenmpt = false;
   withOpencl = false;
@@ -69,9 +63,4 @@
   withVaapi = false;
   withVulkan = false;
   withXvid = false;
-}).overrideAttrs
-  (old: {
-    configureFlags = old.configureFlags ++ [
-      "--extra-ldflags=-Wl,-z,stack-size=2097152"
-    ];
-  })
+}

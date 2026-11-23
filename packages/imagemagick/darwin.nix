@@ -6,11 +6,10 @@
 # fixture into the Darwin store. Keep the same verified upstream archive as a
 # flat fixed-output source so stdenv extracts it inside the package build, and
 # apply it to the static librsvg delegate and DjVu's native librsvg build tool.
-# The generated Meson cross file calls Darwin ARM64 "arm64", which dav1d does
-# not recognize and causes it to compile ARM32 assembly; GLib and Pango cannot
-# detect their subsystem because the cross file also omits Meson's "macos"
-# subsystem. Layer a package-specific cross file with both canonical values and
-# inject the patched GLib through all ImageMagick delegates that consume it.
+# Earlier Meson cross files used the unrecognized "arm64" CPU family. The
+# current generator emits "aarch64" but still omits "macos" subsystem and ObjC
+# configuration. Keep the local cross file until removal is built and run on
+# Darwin, and inject patched GLib through its ImageMagick consumers.
 # HarfBuzz's HarfBust font forms its diagnostic ligature through CoreText on
 # current macOS, contrary to that single test's expected output. Keep the
 # OpenType assertion and all other CoreText tests.
@@ -18,8 +17,8 @@
 # CMake target omits its Deflate target definition. Disable TIFF only in that
 # helper; ImageMagick keeps its own TIFF delegate and libheif codecs.
 # Stock x265 deletes every static archive after building them, so libheif sees
-# its headers but cannot enable HEIC encoding. Keep the archive only in this
-# dependency graph.
+# its headers but cannot enable HEIC encoding. The shared x265 correction
+# preserves ImageMagick multibit archives and FFmpeg's separate 8-bit profile.
 # Static fontconfig on Darwin includes locale.h but not xlocale.h, leaving
 # locale_t and LC_*_MASK undefined. Add the missing include and inject the
 # patched package through Cairo, Pango, librsvg, and ImageMagick so the stock
@@ -61,7 +60,7 @@
   shared-mime-info,
   stdenv,
   writeText,
-  x265,
+  callPackage,
 }:
 let
   wrapperScript = writeText "imagemagick-wrapper.sh" ''
@@ -97,23 +96,15 @@ let
   nativeLibrsvgWithArchiveSource = buildPackages.librsvg.override {
     shared-mime-info = nativeSharedMimeInfo;
   };
-  staticSharedMimeInfo = (shared-mime-info.override {
-    glib = glibWithMesonCpuFamily;
-    shared-mime-info = nativeSharedMimeInfo;
-  }).overrideAttrs
-    {
-      src = sharedMimeInfoSource;
-    };
-  fontconfigWithXlocale = fontconfig.overrideAttrs (oldAttrs: {
-    # The static Darwin SDK exposes locale_t and LC_*_MASK in xlocale.h.
-    # Its path tests also assume /tmp is not canonicalized to /private/tmp.
-    doCheck = false;
-    postPatch = (oldAttrs.postPatch or "") + ''
-      substituteInPlace src/fcint.h \
-        --replace-fail $'#include <locale.h>\n#include <math.h>' \
-                       $'#include <locale.h>\n#include <xlocale.h>\n#include <math.h>'
-    '';
-  });
+  staticSharedMimeInfo =
+    (shared-mime-info.override {
+      glib = glibWithMesonCpuFamily;
+      shared-mime-info = nativeSharedMimeInfo;
+    }).overrideAttrs
+      {
+        src = sharedMimeInfoSource;
+      };
+  fontconfigWithXlocale = callPackage ../regression/fontconfig { };
   cairoWithFontconfig = cairo.override {
     fontconfig = fontconfigWithXlocale;
     glib = glibWithMesonCpuFamily;
@@ -205,15 +196,7 @@ let
           set(X265_PROCESS_LIBS X265_LIBRARY X265_LIBRARY_10BIT X265_LIBRARY_12BIT)'
         '';
       });
-  x265WithStaticLibrary = x265.overrideAttrs {
-    postInstall = ''
-      install -Dm444 libx265-10.a "$out/lib/libx265-10.a"
-      install -Dm444 libx265-12.a "$out/lib/libx265-12.a"
-      substituteInPlace "$out/lib/pkgconfig/x265.pc" \
-        --replace-fail 'Libs.private: -lc++ -ldl' \
-                       'Libs.private: -lx265-10 -lx265-12 -lc++ -ldl'
-    '';
-  };
+  x265WithStaticLibrary = callPackage ../regression/x265 { };
   liblqrWithGlib = liblqr1.override {
     glib = glibWithMesonCpuFamily;
   };
