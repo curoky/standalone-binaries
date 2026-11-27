@@ -12,17 +12,11 @@ import (
 	"github.com/nix-community/go-nix/pkg/narinfo"
 )
 
-type packageRoots struct {
-	Out     string   `json:"out"`
-	Archive string   `json:"archive"`
-	Sources []string `json:"sources"`
-}
-
-type cacheRoots map[string]map[string]packageRoots
+type gcRoots map[string][]string
 
 var cacheSystems = []string{"x86_64-linux", "aarch64-linux", "aarch64-darwin"}
 
-func loadRoots(path string) (cacheRoots, error) {
+func loadRoots(path string) (gcRoots, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -35,9 +29,8 @@ func loadRoots(path string) (cacheRoots, error) {
 	if info.Size() > maxMetadataSize {
 		return nil, fmt.Errorf("roots exceed metadata size limit")
 	}
-	var roots cacheRoots
+	var roots gcRoots
 	decoder := json.NewDecoder(io.LimitReader(file, maxMetadataSize+1))
-	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&roots); err != nil {
 		return nil, fmt.Errorf("decode roots: %w", err)
 	}
@@ -51,29 +44,24 @@ func loadRoots(path string) (cacheRoots, error) {
 	return roots, nil
 }
 
-func (roots cacheRoots) validate() error {
+func (roots gcRoots) validate() error {
 	if len(roots) != len(cacheSystems) {
 		return fmt.Errorf("roots must include all three supported systems")
 	}
-	for system, packages := range roots {
-		if !slices.Contains(cacheSystems, system) || len(packages) == 0 {
+	for system, paths := range roots {
+		if !slices.Contains(cacheSystems, system) || len(paths) == 0 {
 			return fmt.Errorf("invalid or empty roots for system %q", system)
 		}
-		for name, paths := range packages {
-			if name == "" || len(paths.Sources) == 0 {
-				return fmt.Errorf("incomplete roots for %s/%s", system, name)
-			}
-			for _, path := range append([]string{paths.Out, paths.Archive}, paths.Sources...) {
-				if _, err := storeHash(path); err != nil {
-					return fmt.Errorf("root %s/%s: %w", system, name, err)
-				}
+		for _, path := range paths {
+			if _, err := storeHash(path); err != nil {
+				return fmt.Errorf("root %s: %w", system, err)
 			}
 		}
 	}
 	return nil
 }
 
-func protectedSegments(segments []segmentRef, roots cacheRoots) (map[string]bool, error) {
+func protectedSegments(segments []segmentRef, roots gcRoots) (map[string]bool, error) {
 	if err := roots.validate(); err != nil {
 		return nil, err
 	}
@@ -82,7 +70,7 @@ func protectedSegments(segments []segmentRef, roots cacheRoots) (map[string]bool
 		ref   segmentRef
 		entry cacheEntry
 	}
-	for system, packages := range roots {
+	for system, paths := range roots {
 		providers := make(map[string]provider)
 		for _, ref := range segments {
 			if ref.System != system {
@@ -97,13 +85,11 @@ func protectedSegments(segments []segmentRef, roots cacheRoots) (map[string]bool
 		}
 		var pending []string
 		missing := 0
-		for _, paths := range packages {
-			for _, path := range append([]string{paths.Out, paths.Archive}, paths.Sources...) {
-				if _, ok := providers[path]; ok {
-					pending = append(pending, path)
-				} else {
-					missing++
-				}
+		for _, path := range paths {
+			if _, ok := providers[path]; ok {
+				pending = append(pending, path)
+			} else {
+				missing++
 			}
 		}
 		visited := make(map[string]bool)
@@ -127,7 +113,7 @@ func protectedSegments(segments []segmentRef, roots cacheRoots) (map[string]bool
 				pending = append(pending, "/nix/store/"+reference)
 			}
 		}
-		log.Printf("roots %s: %d packages, %d uncached roots, %d reachable paths", system, len(packages), missing, len(visited))
+		log.Printf("roots %s: %d roots, %d uncached roots, %d reachable paths", system, len(paths), missing, len(visited))
 	}
 	return protected, nil
 }

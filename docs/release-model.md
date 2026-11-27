@@ -14,6 +14,7 @@
 | 输出 | 去向 |
 | --- | --- |
 | out、archive、source 的完整 closure | `ghcr.io/curoky/standalone-binaries-cache` |
+| 选定中间输出的完整 closure | 同一 Nix cache，无发布归档 |
 | tar.gz | `ghcr.io/curoky/standalone-binaries:<name>-<architecture>` |
 
 归档在 Nix build 内由 `lib/make-artifacts.nix` 生成，workflow 不修改内容或重新打包。
@@ -32,6 +33,21 @@
 4. Build job 使用同一冻结 index，构建两项输出、上传 closure，再发布工具 artifact。
    Segment 的 `NIXCACHE_PACKAGE_KEY` 使用 matrix 包名；不能用 run ID 代替。
 5. `summary` 汇总发现数量和构建结果。
+
+## Intermediate cache
+
+[`cache-intermediates.yaml`](../.github/workflows/cache-intermediates.yaml) 独立运行，支持手动、
+Nix 定义与缓存 workflow/platform 配置变化的 push，以及每周六 UTC 18:00 的定时触发。
+定时预热比普通包的周日 UTC 00:00 构建提前六小时，但 cron 与 concurrency 不保证执行顺序。
+从 `intermediates` 和发布平台配置生成 matrix，每个中间输出单独一个 job。
+Job 直接启动 live cache，不生成或共享冻结 index。
+命中时跳过；缺失时构建对应 output，用 `intermediate/<name>` 作为 package key
+上传到现有 Nix cache。所有触发都检查缓存，不强制重建、不重复上传已命中的输出，
+也不更新 lock。查询错误终止，不当作 miss；不发布工具归档。
+
+普通包 workflow 不准备或上传中间输出。需要预热时先运行此 workflow，完成后再运行
+包构建；包 jobs 从自己的冻结 index 复用已经上传的输出。新增缓存目标只修改
+[`packages/intermediates.nix`](../packages/intermediates.nix)，不修改具体包或 workflow。
 
 缓存按确切 store path 跨 snapshot 复用。Lock 改变后未变的输出仍可命中；包名或版本相同
 不能代替 path 相同。缓存就绪而工具发布失败时，下次用缓存补发。
@@ -63,11 +79,12 @@ Cache 不自行签名。CI 仅把固定 loopback URL
 ## Cache cleanup
 
 [prune-nix-cache.yaml](../.github/workflows/prune-nix-cache.yaml) 只允许手动触发，固定
-checkout master，完整 eval 全平台 `cacheRoots`，包括慢包、排除聚合输出。
+checkout master，完整 eval 全平台 `gcRoots`。每个平台是去重的 store path 列表，
+包含发布包的 out、archive、source（包括慢包、排除聚合输出）和选定中间输出。
 Eval 失败不删除。当前 roots 可达 closure 优先保留，其他候选经过至少 24 小时宽限期
 并再次核对后删除；具体 retention 与 GC schema 见 Nixcache 文档。
 
-Build 与 prune 共用 `nix-cache-lifecycle` concurrency group，`cancel-in-progress: false`，
+Build、中间输出缓存与 prune 共用 `nix-cache-lifecycle` concurrency group，`cancel-in-progress: false`，
 整次运行互斥，matrix 内并行。GitHub 不保证 pending run 按 FIFO 执行；本地上传或清理
 也须遵守单写者边界。
 

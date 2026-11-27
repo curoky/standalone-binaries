@@ -18,6 +18,7 @@
   `packages/default.nix` 显式接入本地包。每个平台的最终导出名只能有一个来源；
   upstream、本地分组和 manifest alias 合并时遇到重名即失败。索引只负责选择和接线。
   仅供其他包使用的依赖放在内部 `let`，不单独生成产物。
+  需独立保留的中间输出在 `packages/intermediates.nix` 选择，只进入 Nix cache。
 - 本地定制复用上游 derivation。文件头写清当前问题、修正及删除条件；资源包装、同级
   runtime、多版本输出等产品行为另说明保留理由。具体构建规则见[包构建](docs/package-strategies/AGENTS.md)。
 - 新增或改变包、平台、pin、patch、wrapper 或例外时，同步[支持表](docs/packages.md)和

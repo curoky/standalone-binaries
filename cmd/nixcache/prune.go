@@ -34,7 +34,7 @@ func cacheSize(ctx context.Context, client *registryClient) (int64, error) {
 	return total, nil
 }
 
-func pruneCache(ctx context.Context, client *registryClient, roots cacheRoots, keep, retainDays, packageKeep int, dryRun bool) error {
+func pruneCache(ctx context.Context, client *registryClient, roots gcRoots, keep, retainDays, packageKeep int, dryRun bool) error {
 	if err := roots.validate(); err != nil {
 		return err
 	}

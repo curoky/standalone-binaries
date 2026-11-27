@@ -99,9 +99,16 @@ manifest，校验单 tar.gz layer 和以下 manifest annotations，并确认 lay
 `dev.curoky.standalone.archive-path`。退出码与 probe 一致；缺少 annotations 或身份不匹配
 为待发布，认证/网络/协议错误不能当作 miss。Nix cache 命中不是发布完成的证明。
 
-清理只由 `prune --roots <JSON>` 执行。Roots 来自 `nix eval --json .#cacheRoots`，包含
-全部三个 system、非空包集合及每包 `out`、`archive`、非空 `sources`；缺参数、平台、
-字段或无效 path 均失败。Workflow 固定读取 master，全平台 eval 失败不执行删除。
+清理只由 `prune --roots <JSON>` 执行。Roots 来自 `nix eval --json .#gcRoots`，包含
+全部三个 system，每个平台是非空 store path 列表。Nix 将发布包的 out、archive、source
+与选定中间输出合并去重，GC 不区分 root 的用途。缺参数、平台、空列表或无效 path
+均失败。Workflow 固定读取 master，全平台 eval 失败不执行删除。
+
+中间输出由 [`packages/intermediates.nix`](../../packages/intermediates.nix) 选择，使用现有
+`push --key intermediate/<name> <output-path>` 上传。CLI 和 OCI schema 不区分包与
+中间输出；不扫描任意包的构建依赖，不生成 tar.gz，也不自动缓存整棵构建依赖树。
+执行入口为独立的 [`cache-intermediates.yaml`](../../.github/workflows/cache-intermediates.yaml)，
+普通包 workflow 只消费已有缓存。
 
 1. 按 roots 和 narinfo References 遍历 closure，每个 path 选最新 segment 提供者并保护
    完整 segment。未缓存的 root 只报告；已有 root 的引用缺失则停止。跨 snapshot 命中
@@ -119,7 +126,7 @@ manifest，校验单 tar.gz layer 和以下 manifest annotations，并确认 lay
    全部预检成功后先发布新的 GC 记录，再
    回收旧 GC 记录，最后删除合格 segment。失败重试读取最新记录，不恢复已取消的候选。
 
-GC 记录只允许单写者；build/prune 共用 workflow concurrency group，不得与另一个 prune
+GC 记录只允许单写者；build、中间缓存与 prune 共用 workflow concurrency group，不得与另一个 prune
 或上传流程并发。只保护当前 master；历史分支按上述历史保留规则处理。
 `--dry-run` 会执行只读请求，但不上传记录或发出删除请求。`size` 只统计 segment 的 metadata
 和 NAR layer payload 并按 digest 去重，不包含 GC 记录，也不代表 GHCR 的计费空间。
