@@ -79,8 +79,8 @@ func TestSelectIntermediateOutputsWorkflow(t *testing.T) {
 		name, outputs, want string
 	}{
 		{"empty", `{"x86_64-linux":[],"aarch64-linux":[],"aarch64-darwin":[]}`, "matrix={\"include\":[]}\ncount=0\n"},
-		{"multiple targets", `{"x86_64-linux":["compiler","library"],"aarch64-linux":["compiler"],"aarch64-darwin":[]}`,
-			`matrix={"include":[{"system":"x86_64-linux","runner":"linux-runner","name":"compiler"},{"system":"x86_64-linux","runner":"linux-runner","name":"library"},{"system":"aarch64-linux","runner":"arm-runner","name":"compiler"}]}` + "\ncount=3\n"},
+		{"multiple targets", `{"x86_64-linux":["compiler","library"],"aarch64-linux":["compiler"],"aarch64-darwin":["compiler"]}`,
+			`matrix={"include":[{"system":"x86_64-linux","runner":"linux-runner","name":"compiler"},{"system":"x86_64-linux","runner":"linux-runner","name":"library"},{"system":"aarch64-linux","runner":"arm-runner","name":"compiler"},{"system":"aarch64-darwin","runner":"darwin-runner","name":"compiler"}]}` + "\ncount=4\n"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			dir := t.TempDir()
