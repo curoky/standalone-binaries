@@ -14,6 +14,8 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 有已知资源路径缺口，详见[产物边界](package-strategies/special-cases.md)。
 `biome` 的普通 format/lint/check 和 daemon 不需要 Node.js 或 Git；`--changed` / `--staged`
 需要另装 Git，并确保 `git` 在 `PATH` 中。
+`gnupg` 使用上游 `gnupgMinimal`，仅附带 `gpg`，不附带 `gpg-agent`、`pinentry` 或
+`dirmngr`；可独立执行公钥导入、加密和验签，不提供自包含的私钥签名与解密能力。
 
 ## Cross-platform
 
