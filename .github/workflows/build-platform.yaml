@@ -217,7 +217,7 @@ jobs:
         run: tools/free-disk-space.sh
 
       - name: Set up swap space
-        if: ${{ inputs.system != 'aarch64-darwin' && startsWith(matrix.name, 'clang-tools-') }}
+        if: ${{ inputs.system != 'aarch64-darwin' && (startsWith(matrix.name, 'clang-tools-') || matrix.name == 'biome') }}
         uses: pierotofy/set-swap-space@master
         with:
           swap-size-gb: 10
@@ -268,16 +268,21 @@ jobs:
           SYSTEM: ${{ inputs.system }}
           ARTIFACT_SUFFIX: ${{ inputs.artifact_suffix }}
         run: |
-          nix build \
+          build_options=()
+          # Biome's fat-LTO targets must not compete for runner memory.
+          if [[ "${{ matrix.name }}" == "biome" ]]; then
+            build_options=(--cores 1 --max-jobs 1)
+          fi
+          nix build "${build_options[@]}" \
             --option extra-substituters "$NIXCACHE_SUBSTITUTER" \
             ".#${{ matrix.name }}" --out-link standalone
-          nix build \
+          nix build "${build_options[@]}" \
             --option extra-substituters "$NIXCACHE_SUBSTITUTER" \
             ".#tarballs.${SYSTEM}.${{ matrix.name }}" --out-link tarball
           cp -L tarball-archive "./${{ matrix.name }}.${ARTIFACT_SUFFIX}.tar.gz"
           {
             echo "SOURCE_STORE_PATHS<<EOF"
-            nix build \
+            nix build "${build_options[@]}" \
               --option extra-substituters "$NIXCACHE_SUBSTITUTER" \
               --print-out-paths --no-link \
               ".#sources.${SYSTEM}.${{ matrix.name }}"

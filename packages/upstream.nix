@@ -156,6 +156,9 @@
       "aarch64-darwin"
     ];
   };
+  biome = {
+    platforms = [ "x86_64-linux" ];
+  };
   dprint = { };
   eza = {
     platforms = [

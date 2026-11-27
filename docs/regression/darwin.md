@@ -15,6 +15,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `autoconf` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/autoconf/` |
 | `automake` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/automake/` |
 | `aws-lc-build-go` | 🩹 公共 producer override | ✅ | stock static Go bootstrap 缺少 libresolv；symbol generator、SSL test runner 和 vendor fetch 使用 native Go，纯 Go 工具关闭 CGO | stock 正确选择 build-platform Go/CC，UV 与 SSL checks/artifact 通过后删除 | f4a03c008967 | `packages/regression/aws-lc/`, `packages/static-build-tools.nix` |
+| `biome` | ⏸️ 未接入 darwin | 🟡 | stock 冷构建仍在 fat-LTO 链接，尚未完成 checks 与 artifact 验证；未确认上游构建失败 | 在目标机完成 stock 构建、上游 checks 与搬迁运行验证后接入 | — | `packages/upstream.nix` |
 | `build-tool-splicing` | 🩹 公共 package-set patch | ✅ | Graphite2/rsync 的 build-only Python 和 wget 的 build-only Perl 强制使用 native package set，并门禁错误平台的 native inputs | 各 upstream producer 正确选择 native interpreter 后逐项删除 override；门禁保留 | — | `packages/static-build-tools.nix`, `lib/validate-native-build-inputs.nix` |
 | `cloc` | 📦 本地 | ❌ | sibling Perl 与模块 bundling；禁用 install check | 同级 runtime packaging 与沙箱内不可运行的 check 边界保留 | — | `packages/perlPackages/cloc.nix` |
 | `colima` | 📦 native selection | ✅ | Darwin native；Go 资源仍含 store 引用 | 资源路径 portable 后恢复默认；resolver 独立回归 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/normalize.go`, `cmd/artifact/binary.go` |
