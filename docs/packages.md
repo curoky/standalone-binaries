@@ -124,7 +124,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `nil` | ✅ | ✅ | — |
 | `ninja` | ✅ | ✅ | ✅ |
 | `nixcache` | ✅ | ✅ | ✅ |
-| `nixfmt` | ✅ | ✅ | — |
+| `nixfmt` | ✅ | ✅ | ✅ |
 | `openssh_gssapi` | 🩹 | — | — |
 | `openssl` | 🩹 | ✅ | ✅ |
 | `oras` | ✅ | ✅ | ✅ |
@@ -146,7 +146,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `rsync` | ✅ | ✅ | 🩹 |
 | `ruff` | ✅ | ✅ | ✅ |
 | `scc` | ✅ | ✅ | ✅ |
-| `shellcheck` | ✅ | ✅ | ✅ 📌 |
+| `shellcheck` | ✅ | ✅ | ✅ |
 | `shfmt` | ✅ | ✅ | ✅ |
 | `smartmontools` | — | — | 🩹 |
 | `sops` | ✅ | ✅ | ✅ |

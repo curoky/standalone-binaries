@@ -288,12 +288,7 @@
       "aarch64-linux"
     ];
   };
-  nixfmt = {
-    platforms = [
-      "x86_64-linux"
-      "aarch64-linux"
-    ];
-  };
+  nixfmt = { };
   numactl = {
     platforms = [
       "x86_64-linux"
@@ -699,9 +694,6 @@
   };
   shellcheck = {
     output = [ "bin" ];
-    "aarch64-darwin" = {
-      version = "25.11";
-    };
   };
   uv = {
     platforms = [

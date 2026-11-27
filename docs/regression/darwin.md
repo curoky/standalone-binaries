@@ -36,6 +36,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `poppler` | 🩹 + 📦 本地 | 🟡 | 静态依赖裁剪与链接修正；Darwin fontconfig/HarfBuzz 修正；相对资源包装 | static fontconfig、HarfBuzz 与 poppler-utils 可直接构建并通过测试后删除构建 workaround；可搬运资源打包保留 | — | `packages/poppler/` |
 | `golangci-lint` | 📦 native selection | ✅ | native；resolver 由 artifact 修正 | `pkgsStatic` 可构建并 portable 后恢复默认 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go` |
 | `gost` | 📦 native selection | ✅ | native；resolver 由 artifact 修正 | `pkgsStatic` 可构建并 portable 后恢复默认 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go` |
+| `haskell-static-compiler` | 🩹 公共 compiler 选择 | ✅ | native/static GHC 的命令均无 target prefix，Cabal 从 PATH 误选动态 compiler，TH 消费方请求静态依赖没有的 `.dyn_hi`；显式指定 target GHC 与 ghc-pkg，保留 native Setup | stock 正确选择 target compiler，ShellCheck 与 nixfmt 的 source、artifact 和搬迁功能测试通过后删除 | 2786a2a72088 | `packages/regression/haskell-static-compiler/`, `packages/static-overrides.nix` |
 | `krb5` | 🩹 本地 | ✅ | 禁 CCAPI + 移 DES const（静态 darwin 两处 undefined symbol） | 上游修复 CCAPI/DES 静态可见性后删 patch | 624af665418d | `packages/regression/krb5/` |
 | `lark-cli` | 📦 native selection | ❌ | macOS 选 unstable native（关 CGO 反而 disallowed reference） | 当前没有 pin 或 patch 可回归 | — | `packages/upstream.nix` |
 | `libheif` (imagemagick 内部) | 🩹 内部依赖 | ✅ | 示例/测试辅助库 `heifio` 自动发现 static libtiff，但后者导出的 CMake target 缺少 `Deflate::Deflate` 定义；仅关闭该辅助库的 TIFF 支持，并注入保留静态库的 x265 以启用 HEIC 编码 | libtiff CMake config 完整导入依赖、stock static x265 提供 library，且 ImageMagick 完整 artifact 通过后删除 override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
@@ -44,7 +45,6 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `lima` | 📦 native selection | ✅ | Darwin native；Go 资源仍含 store 引用 | 资源路径 portable 后恢复默认；resolver 独立回归 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/normalize.go`, `cmd/artifact/binary.go` |
 | `makeself` | 📦 本地 | ❌ | wrapper 相对定位 header 资源 | 可搬运资源定位必须保留 | — | `packages/makeself/` |
 | `netron` | 📦 本地 | ❌ | wheel 重打包并绑定 sibling/宿主 Python | runtime packaging 必须保留 | — | `packages/pythonPackages/netron.nix` |
-| `nixfmt` | ⏸️ 停用 darwin | 🟡 | stock pkgsStatic macOS 编译失败，暂仅接入 Linux | macOS 构建修复后恢复 `aarch64-darwin` | — | `packages/upstream.nix` |
 | `pkgconf` | 📦 本地 | ❌ | 改系统路径，避免二进制残留 store 路径 | unwrapped 入口与系统默认目录是 standalone 产品配置 | — | `packages/pkgconf/` |
 | `parallel` | 📦 本地 | ❌ | 多入口 sibling Perl wrappers | runtime packaging 必须保留 | — | `packages/perlPackages/parallel.nix` |
 | `pango` (imagemagick 内部) | 🩹 内部依赖 | ✅ | 公共 cross file 已生成 aarch64，仍缺 macos subsystem/ObjC 配置；局部 cross file 保留至 Darwin 完成移除验证 | nixpkgs cross file 直接生成标准 CPU family/subsystem，且 ImageMagick 完整 artifact 通过后删除 override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
@@ -56,7 +56,6 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `rizin` | ⏸️ 停用 darwin | ❌ | 产品不要求 macOS 支持；仅在 Linux 包集合接入 | 产品边界，不作为上游回归目标 | — | `packages/default.nix` |
 | `rsync` | 🩹 + 📦 本地 | 🟡 | preBuild 引用 broken static Python；移除 native check CC 后 partial retry test 缺 `cc`；libiconv 指系统库 | stock 正确选择 native Python 与 check CC 后删工具修正；系统 iconv ABI 与相对 runtime packaging 保留 | 2786a2a72088 | `packages/static-build-tools.nix`, `packages/rsync/darwin.nix` |
 | `shared-mime-info` (imagemagick 内部) | 🩹 内部依赖 | ✅ | `fetchFromGitLab` 解包源码导入 Darwin store 时，`calc.sct` 测试样本被系统拒绝读取；改用相同上游归档作为 flat fixed-output source | stock native/static `shared-mime-info` 源码可导入 store，且 ImageMagick 完整 artifact 通过后删除 source override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
-| `shellcheck` | 📌 `25.11` | ✅ | unstable 静态 darwin GHC External interpreter terminated | unstable GHC 与 ShellCheck 可构建并通过 artifact 验证后删除 pin | 624af665418d | `packages/upstream.nix` |
 | `smartmontools` | 🩹 本地 | 🟡 | 关外部 drive DB + native autoreconfHook/hostname（避 static Perl） | static Perl 修复后删 build-tool override；CLI 配置保留 | dc5d91f84032 | `packages/static-build-tools.nix`, `packages/smartmontools/darwin.nix` |
 | `supercronic` | 📦 native selection | ✅ | native；resolver 由 artifact 修正 | `pkgsStatic` 可构建并 portable 后恢复默认 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go` |
 | `tesseract` | 🩹 + 📦 本地 | 🟡 | 去 training-only Pango 避免 static GLib 配置失败；同时链接 GNU/Apple iconv ABI 时仅隐藏 Apple archive 内重复的 `__libiconv_version`；相对路径 runtime 内置 `tessdata_best` 的 `eng`/`chi_sim`/`chi_tra`/`osd`，其他模型由外部 `TESSDATA_PREFIX` 提供 | static GLib/Pango 可构建且 iconv ABI 冲突消失后删 override；保留 Darwin runtime packaging | e12c65a91594 | `packages/tesseract/darwin.nix` |
