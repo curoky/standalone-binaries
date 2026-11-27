@@ -11,5 +11,8 @@ final: prev:
   inherit goBuildPkgs lib nativePkgs;
 } final prev)
 // lib.optionalAttrs (prev.stdenv.hostPlatform.isDarwin && prev.stdenv.hostPlatform.isStatic) {
+  haskellPackages = import ./regression/haskell-static-compiler {
+    haskellPackages = prev.haskellPackages;
+  };
   tzdata = import ./regression/tzdata { tzdata = prev.tzdata; };
 }
