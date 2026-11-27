@@ -18,7 +18,7 @@
       "system": "aarch64-darwin",
       "runner": "macos-26",
       "artifact_suffix": "darwin-arm64",
-      "exclude_pkgs": "inetutils gnupg music-decrypto",
+      "exclude_pkgs": "inetutils music-decrypto",
       "push_exclude_pkgs": "pnpm shellcheck"
     }
   ],
