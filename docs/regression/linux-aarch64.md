@@ -10,6 +10,7 @@
 | `atuin` | ⏸️ 停用 aarch64 | 🟡 | stock SQLx proc macro 错用 target SQLite/OpenSSL，链接时找不到 `-lz` | stock 包正确区分 host/target 库并通过完整构建与 artifact 验证后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `bash` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 带动态 ELF `lib/bash/accept`，不满足 Linux 纯静态产物约束 | stock artifact 不再包含动态 ELF 后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `bat` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 的 PCRE2 JIT 静态归档缺少 `__clear_cache`，ARM64 链接失败 | stock 包无需本地修正即可完成 artifact 构建后恢复 | f4a03c008967 | `packages/upstream.nix` |
+| `biome` | ⏸️ 未接入 aarch64 | 🟡 | stock 冷构建仍在 fat-LTO 链接，尚未完成 checks 与 artifact 验证；未确认上游构建失败 | 在目标机完成 stock 构建、上游 checks 与搬迁运行验证后接入 | — | `packages/upstream.nix` |
 | `coreutils` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 带动态 ELF `libexec/coreutils/libstdbuf.so`，不满足 Linux 纯静态产物约束 | stock artifact 不再包含动态 ELF 后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `eza` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 的 PCRE2 JIT 静态归档缺少 `__clear_cache`，ARM64 链接失败 | stock 包无需本地修正即可完成 artifact 构建后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `gdu` | ⏸️ 停用 aarch64 | 🟡 | stock `TestTopDirAnalyzerUsageParity/filtering_files` 的磁盘占用统计断言失败 | stock 全部 checks 与静态 artifact 验证通过后恢复 | f4a03c008967 | `packages/upstream.nix` |

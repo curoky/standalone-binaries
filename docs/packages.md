@@ -12,6 +12,8 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 共用 build-tool 和 artifact 处理不逐包标记。同级 runtime 需要分别安装，见
 [安装说明](../cmd/binman/USAGE.md)。`nsight-systems` 使用宿主 glibc；Darwin Rclone
 有已知资源路径缺口，详见[产物边界](package-strategies/special-cases.md)。
+`biome` 的普通 format/lint/check 和 daemon 不需要 Node.js 或 Git；`--changed` / `--staged`
+需要另装 Git，并确保 `git` 在 `PATH` 中。
 
 ## Cross-platform
 
@@ -29,6 +31,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `bazelisk` | ✅ | ✅ | ✅ |
 | `binman` | ✅ | ✅ | ✅ |
 | `binutils` | ✅ | ✅ | ✅ |
+| `biome` | ✅ | — | — |
 | `bison` | ✅ | ✅ | ✅ |
 | `buildifier` | ✅ | ✅ | ✅ |
 | `bzip2` | ✅ | ✅ | ✅ |

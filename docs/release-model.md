@@ -57,6 +57,8 @@ Cache 不自行签名。CI 仅把固定 loopback URL
 单包 dispatch 不应用排除列表；不因此改变默认发布范围或 artifact 清理的保留集合。
 包名单只维护在发布配置，[支持表](packages.md)展示其结果。
 `clang-tools-*` 的 build job 另做磁盘释放与 swap 准备；发布流程与其他包一致。
+`biome` 的 Linux build job 同样准备 swap；各平台在 Nix 命令层限制并发，避免 fat-LTO
+目标耗尽 runner 内存，保留 stock derivation 与上游检查配置。
 
 ## Cache cleanup
 
