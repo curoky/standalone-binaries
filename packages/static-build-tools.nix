@@ -1,8 +1,8 @@
 # 为静态包选择构建期工具；不替换 target runtime。
 #
 # 当前问题与修正：
-# - Graphite2/Rizin 的组合 Python 环境丢失 splice metadata，rsync 的
-#   hooks 也需执行 Python。向 producer 注入 native Python。
+# - Graphite2/Rizin 的组合 Python 环境丢失 splice metadata；rsync preBuild
+#   把 target Python 路径写入测试，Darwin static Python 被标为 broken。注入 native Python。
 # - Wget、Rizin 将生成工具放进 target 依赖；注入 native Perl。
 # - Rizin 缺 native CC；Git LFS generator、rsync checks 与 Smartmontools
 #   的 autoreconf/hostname 也需 build-platform 工具。
@@ -91,7 +91,8 @@ lib.optionalAttrs prev.stdenv.hostPlatform.isStatic (
     );
   }
   // lib.optionalAttrs (prev.stdenv.hostPlatform.isDarwin && prev ? rsync) {
-    # partial-protected retry test needs native cc -dynamiclib.
+    # partial-protected-regular-retry-policy calls unprefixed cc -dynamiclib;
+    # the static target compiler does not provide cc in the check PATH.
     # Remove when stock declares its build-platform check compiler.
     rsync = (prev.rsync.override { python3 = nativePkgs.python3; }).overrideAttrs (old: {
       nativeCheckInputs = (old.nativeCheckInputs or [ ]) ++ [ nativePkgs.stdenv.cc ];

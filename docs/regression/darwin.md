@@ -54,7 +54,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `rclone` | 📦 native selection | ✅ | Darwin native；保留三项 Go 资源 store 引用 | 资源路径 portable 后关闭；resolver 独立回归 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go`, `docs/package-strategies/go.md` |
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
 | `rizin` | ⏸️ 停用 darwin | ❌ | 产品不要求 macOS 支持；仅在 Linux 包集合接入 | 产品边界，不作为上游回归目标 | — | `packages/default.nix` |
-| `rsync` | 🩹 + 📦 本地 | 🟡 | 注入 native check compiler + libiconv 指系统库 | stock 正确声明 native check CC 后删工具修正；系统 iconv ABI 与相对 runtime packaging 保留 | dc5d91f84032 | `packages/static-build-tools.nix`, `packages/rsync/darwin.nix` |
+| `rsync` | 🩹 + 📦 本地 | 🟡 | preBuild 引用 broken static Python；移除 native check CC 后 partial retry test 缺 `cc`；libiconv 指系统库 | stock 正确选择 native Python 与 check CC 后删工具修正；系统 iconv ABI 与相对 runtime packaging 保留 | 2786a2a72088 | `packages/static-build-tools.nix`, `packages/rsync/darwin.nix` |
 | `shared-mime-info` (imagemagick 内部) | 🩹 内部依赖 | ✅ | `fetchFromGitLab` 解包源码导入 Darwin store 时，`calc.sct` 测试样本被系统拒绝读取；改用相同上游归档作为 flat fixed-output source | stock native/static `shared-mime-info` 源码可导入 store，且 ImageMagick 完整 artifact 通过后删除 source override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
 | `shellcheck` | 📌 `25.11` | ✅ | unstable 静态 darwin GHC External interpreter terminated | unstable GHC 与 ShellCheck 可构建并通过 artifact 验证后删除 pin | 624af665418d | `packages/upstream.nix` |
 | `smartmontools` | 🩹 本地 | 🟡 | 关外部 drive DB + native autoreconfHook/hostname（避 static Perl） | static Perl 修复后删 build-tool override；CLI 配置保留 | dc5d91f84032 | `packages/static-build-tools.nix`, `packages/smartmontools/darwin.nix` |
