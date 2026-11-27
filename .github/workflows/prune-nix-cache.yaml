@@ -27,7 +27,7 @@ jobs:
 
       - name: Evaluate all current cache roots
         run: |
-          nix eval --accept-flake-config --json .#cacheRoots >"$RUNNER_TEMP/roots.json.tmp"
+          nix eval --accept-flake-config --json .#gcRoots >"$RUNNER_TEMP/roots.json.tmp"
           mv "$RUNNER_TEMP/roots.json.tmp" "$RUNNER_TEMP/roots.json"
 
       - uses: actions/setup-go@v7

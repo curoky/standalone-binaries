@@ -53,6 +53,8 @@
       "probe"
       "sources"
       "cacheRoots"
+      "gcRoots"
+      "intermediates"
       "checks"
     ] (name: lib.mapAttrs (_: outputs: outputs.${name}) perSystemOutputs);
 }

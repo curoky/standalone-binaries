@@ -1,0 +1,116 @@
+name: cache intermediates
+
+on:
+  push:
+    paths:
+      - '.github/workflows/cache-intermediates.yaml'
+      - '.github/release-platforms.json'
+      - 'packages/**'
+      - 'lib/**'
+      - 'flake*'
+  schedule:
+    - cron: '0 18 * * 6'
+  workflow_dispatch:
+
+concurrency:
+  group: nix-cache-lifecycle
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NIXCACHE_STORE: http://127.0.0.1:37515
+  NIXCACHE_SUBSTITUTER: http://127.0.0.1:37515?trusted=true
+
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      count: ${{ steps.select.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: DeterminateSystems/nix-installer-action@v22
+        with:
+          summarize: false
+
+      - name: Select intermediate outputs
+        id: select
+        run: |
+          set -euo pipefail
+          nix eval --accept-flake-config --json .#intermediates \
+            --apply 'builtins.mapAttrs (_: builtins.attrNames)' >intermediates.json
+          matrix=$(jq -c --slurpfile outputs intermediates.json \
+            '{include: [.platforms[] as $platform
+              | $outputs[0][$platform.system][] as $name
+              | {system: $platform.system, runner: $platform.runner, name: $name}]}' \
+            .github/release-platforms.json)
+          echo "matrix=$matrix" >>"$GITHUB_OUTPUT"
+          echo "count=$(jq '.include | length' <<<"$matrix")" >>"$GITHUB_OUTPUT"
+          jq . <<<"$matrix"
+
+  cache:
+    needs: select
+    if: ${{ needs.select.outputs.count != '0' }}
+    name: ${{ matrix.system }} / ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    env:
+      SYSTEM: ${{ matrix.system }}
+      INTERMEDIATE_NAME: ${{ matrix.name }}
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          cache-dependency-path: go.sum
+
+      - uses: DeterminateSystems/nix-installer-action@v22
+        with:
+          summarize: false
+
+      - name: Build Nix cache client
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          go build -trimpath -ldflags="-s -w" -o "$RUNNER_TEMP/bin/nixcache" ./cmd/nixcache
+
+      - name: Start Nix cache
+        run: |
+          "$RUNNER_TEMP/bin/nixcache" serve \
+            >"$RUNNER_TEMP/nixcache.log" 2>&1 &
+          curl --retry 90 --retry-delay 1 --retry-all-errors -fsS \
+            "$NIXCACHE_STORE/nix-cache-info" || {
+              cat "$RUNNER_TEMP/nixcache.log"
+              exit 1
+            }
+
+      - name: Cache intermediate output
+        run: |
+          set -euo pipefail
+          path=$(nix eval --accept-flake-config --raw ".#intermediates.${SYSTEM}.${INTERMEDIATE_NAME}.outPath")
+          if "$RUNNER_TEMP/bin/nixcache" probe "$path"; then
+            echo "intermediate $INTERMEDIATE_NAME: cache hit"
+            exit 0
+          else
+            status=$?
+            [[ "$status" == 1 ]] || exit "$status"
+          fi
+          nix build --option extra-substituters "$NIXCACHE_SUBSTITUTER" \
+            --no-link ".#intermediates.${SYSTEM}.${INTERMEDIATE_NAME}"
+          "$RUNNER_TEMP/bin/nixcache" push --key "intermediate/$INTERMEDIATE_NAME" "$path"
+
+      - name: Dump Nix cache log
+        if: always()
+        run: sed 's/^/[nixcache] /' "$RUNNER_TEMP/nixcache.log" || true

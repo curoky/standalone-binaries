@@ -24,6 +24,12 @@ Manifest schema 见 [`packages/upstream.nix`](../../packages/upstream.nix)，校
 [`lib/make-manifest-packages.nix`](../../lib/make-manifest-packages.nix) 实现。
 未知字段、平台、channel、错误类型以及空或重复 output 必须在 eval 时失败。
 
+[`packages/intermediates.nix`](../../packages/intermediates.nix) 选择需要独立缓存的中间输出，
+返回 `{ name = derivationOutput; }`，每个目标选择一个 output，多个 output 分别命名。使用消费方相同的
+`envs.<channel>.pkgs` / `pkgsStatic`，通过 `lib.getOutput` 选择非默认 output，不复制
+derivation 或硬编码 store path。`intermediates.<system>.<name>` 可直接构建，但不进入
+`packages`、`tarballs` 或支持表；缓存与 GC 流程见 [Release and cache](../release-model.md)。
+
 每个平台按最终导出名接线，名称在该平台只能对应一个来源。
 [`merge-package-sets.nix`](../../lib/merge-package-sets.nix) 在读取包集合时检查 upstream/local、
 本地分组及 manifest alias 的冲突，并报告平台、名称与来源；`all`、`all-fast` 为保留输出名。

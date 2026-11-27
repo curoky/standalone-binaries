@@ -77,8 +77,20 @@ let
     upstream = upstreamPackages;
     local = localPackages;
   };
+  intermediates = lib.mapAttrs (
+    name: output:
+    if lib.isDerivation output then
+      output
+    else
+      throw "intermediate ${system}/${name}: expected a derivation output"
+  ) (import ../packages/intermediates.nix { inherit system envs; });
 
   artifacts = lib.mapAttrs makeArtifacts sourcePackages;
+  cacheRoots = lib.mapAttrs (name: artifact: {
+    out = artifact.outPath;
+    archive = artifact.archive.outPath;
+    sources = [ sourcePackages.${name}.outPath ];
+  }) artifacts;
   standalonePackages = artifacts;
   tarballPackages = lib.mapAttrs (_: artifact: artifact.archive) artifacts;
 
@@ -114,11 +126,17 @@ in
   };
   checks.package-selection = import ./package-selection-tests.nix { inherit lib pkgs; };
   tarballs = tarballPackages;
-  cacheRoots = lib.mapAttrs (name: artifact: {
-    out = artifact.outPath;
-    archive = artifact.archive.outPath;
-    sources = [ sourcePackages.${name}.outPath ];
-  }) artifacts;
-  inherit probe;
+  gcRoots = lib.unique (
+    lib.concatMap (
+      paths:
+      [
+        paths.out
+        paths.archive
+      ]
+      ++ paths.sources
+    ) (builtins.attrValues cacheRoots)
+    ++ lib.mapAttrsToList (_: output: output.outPath) intermediates
+  );
+  inherit probe intermediates cacheRoots;
   sources = sourcePackages;
 }

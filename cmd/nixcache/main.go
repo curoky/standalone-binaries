@@ -136,7 +136,7 @@ func newCommand() *cobra.Command {
 			return pruneCache(cmd.Context(), client, roots, keep, packageRetainDays, packageKeep, dryRun)
 		},
 	}
-	prune.Flags().StringVar(&rootsPath, "roots", "", "complete current roots JSON from flake cacheRoots")
+	prune.Flags().StringVar(&rootsPath, "roots", "", "complete current store-path roots JSON from flake gcRoots")
 	_ = prune.MarkFlagRequired("roots")
 	prune.Flags().IntVar(&keep, "snapshot-keep", 2, "number of most recent snapshots to keep per system")
 	prune.Flags().IntVar(&packageRetainDays, "package-retain-days", 2, "within a kept snapshot, keep every segment pushed within this many days of each package's newest segment")

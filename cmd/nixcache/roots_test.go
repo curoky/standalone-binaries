@@ -8,26 +8,31 @@ import (
 	"testing"
 )
 
-func testRoots() cacheRoots {
-	roots := make(cacheRoots)
+func testRoots() gcRoots {
+	roots := make(gcRoots)
 	for _, system := range cacheSystems {
-		roots[system] = map[string]packageRoots{"root": {
-			Out:     "/nix/store/" + strings.Repeat("a", 32) + "-root",
-			Archive: "/nix/store/" + strings.Repeat("b", 32) + "-archive",
-			Sources: []string{"/nix/store/" + strings.Repeat("c", 32) + "-source"},
-		}}
+		roots[system] = []string{
+			"/nix/store/" + strings.Repeat("a", 32) + "-root",
+			"/nix/store/" + strings.Repeat("b", 32) + "-archive",
+			"/nix/store/" + strings.Repeat("c", 32) + "-source",
+		}
 	}
 	return roots
 }
 
 func TestLoadRootsRejectsIncompleteDocuments(t *testing.T) {
 	valid, _ := json.Marshal(testRoots())
+	paths, _ := json.Marshal(testRoots()["x86_64-linux"])
 	for name, body := range map[string]string{
-		"empty": "{}", "null": "null", "missing platforms": `{"x86_64-linux":{}}`,
+		"empty": "{}", "null": "null", "missing platforms": `{"x86_64-linux":[]}`,
 		"extra document": string(valid) + " {}",
-		"unknown field":  strings.Replace(string(valid), `"out":`, `"unknown":`, 1),
+		"unknown system": strings.Replace(string(valid), "x86_64-linux", "unknown", 1),
 		"invalid path":   strings.Replace(string(valid), "/nix/store/", "/tmp/", 1),
-		"no sources":     strings.Replace(string(valid), `"sources":["/nix/store/`+strings.Repeat("c", 32)+`-source"]`, `"sources":[]`, 1),
+		"empty platform": strings.Replace(string(valid), string(paths), "[]", 1),
+		"null platform":  strings.Replace(string(valid), string(paths), "null", 1),
+		"empty path":     strings.Replace(string(valid), string(paths), `[""]`, 1),
+		"null path":      strings.Replace(string(valid), string(paths), `[null]`, 1),
+		"product schema": strings.Replace(string(valid), string(paths), `{"packages":{}}`, 1),
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "roots.json")
@@ -100,5 +105,10 @@ func TestRootsProtectCrossSnapshotClosure(t *testing.T) {
 	}
 	if protected, err := protectedSegments(nil, testRoots()); err != nil || len(protected) != 0 {
 		t.Fatalf("never-built roots: protected=%v err=%v", protected, err)
+	}
+	roots := testRoots()
+	roots["x86_64-linux"] = roots["x86_64-linux"][1:]
+	if protected, err := protectedSegments(segments, roots); err != nil || len(protected) != 0 {
+		t.Fatalf("removed root: protected=%v err=%v", protected, err)
 	}
 }

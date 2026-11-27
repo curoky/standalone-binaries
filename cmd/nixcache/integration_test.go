@@ -7,9 +7,178 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
+
+func workflowStep(t *testing.T, job, name string) string {
+	t.Helper()
+	workflowData, err := os.ReadFile("../../.github/workflows/cache-intermediates.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var workflow struct {
+		Jobs map[string]struct {
+			Steps []struct{ Name, Run string }
+		}
+	}
+	if err := yaml.Unmarshal(workflowData, &workflow); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range workflow.Jobs[job].Steps {
+		if step.Name == name {
+			return step.Run
+		}
+	}
+	t.Fatalf("workflow step %s/%s is missing", job, name)
+	return ""
+}
+
+func TestIntermediateCacheWorkflowTriggers(t *testing.T) {
+	data, err := os.ReadFile("../../.github/workflows/cache-intermediates.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var workflow struct {
+		On map[string]yaml.Node
+	}
+	if err := yaml.Unmarshal(data, &workflow); err != nil {
+		t.Fatal(err)
+	}
+	for _, event := range []string{"push", "schedule", "workflow_dispatch"} {
+		if _, ok := workflow.On[event]; !ok {
+			t.Fatalf("missing %s trigger", event)
+		}
+	}
+	var push struct{ Paths []string }
+	pushNode := workflow.On["push"]
+	if err := pushNode.Decode(&push); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{".github/workflows/cache-intermediates.yaml", ".github/release-platforms.json", "packages/**", "lib/**", "flake*"}
+	if !slices.Equal(push.Paths, want) {
+		t.Fatalf("push paths=%v want=%v", push.Paths, want)
+	}
+	var schedule []struct{ Cron string }
+	scheduleNode := workflow.On["schedule"]
+	if err := scheduleNode.Decode(&schedule); err != nil {
+		t.Fatal(err)
+	}
+	if len(schedule) != 1 || schedule[0].Cron != "0 18 * * 6" {
+		t.Fatalf("unexpected schedule: %+v", schedule)
+	}
+}
+
+func TestSelectIntermediateOutputsWorkflow(t *testing.T) {
+	script := workflowStep(t, "select", "Select intermediate outputs")
+	config := `{"platforms":[{"system":"x86_64-linux","runner":"linux-runner"},{"system":"aarch64-linux","runner":"arm-runner"},{"system":"aarch64-darwin","runner":"darwin-runner"}]}`
+	for _, test := range []struct {
+		name, outputs, want string
+	}{
+		{"empty", `{"x86_64-linux":[],"aarch64-linux":[],"aarch64-darwin":[]}`, "matrix={\"include\":[]}\ncount=0\n"},
+		{"multiple targets", `{"x86_64-linux":["compiler","library"],"aarch64-linux":["compiler"],"aarch64-darwin":[]}`,
+			`matrix={"include":[{"system":"x86_64-linux","runner":"linux-runner","name":"compiler"},{"system":"x86_64-linux","runner":"linux-runner","name":"library"},{"system":"aarch64-linux","runner":"arm-runner","name":"compiler"}]}` + "\ncount=3\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.Mkdir(filepath.Join(dir, ".github"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, ".github", "release-platforms.json"), []byte(config), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "nix"), []byte("#!/bin/sh\nprintf '%s\\n' \"$TEST_OUTPUTS\"\n"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+			t.Setenv("TEST_OUTPUTS", test.outputs)
+			t.Setenv("GITHUB_OUTPUT", filepath.Join(dir, "outputs"))
+			command := exec.Command("bash", "-c", script)
+			command.Dir = dir
+			if output, err := command.CombinedOutput(); err != nil {
+				t.Fatalf("output=%s err=%v", output, err)
+			}
+			output, err := os.ReadFile(filepath.Join(dir, "outputs"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(output) != test.want {
+				t.Fatalf("outputs=%s want=%s", output, test.want)
+			}
+		})
+	}
+}
+
+func TestCacheIntermediateOutputsWorkflow(t *testing.T) {
+	script := workflowStep(t, "cache", "Cache intermediate output")
+	ordinary, err := os.ReadFile("../../.github/workflows/build-platform.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(ordinary), "Cache intermediate output") || strings.Contains(string(ordinary), ".#intermediates.") {
+		t.Fatal("ordinary package workflow still prepares intermediate outputs")
+	}
+	path := "/nix/store/" + strings.Repeat("a", 32) + "-tool"
+	for _, test := range []struct {
+		name, probeStatus, buildStatus, pushStatus string
+		wantBuild, wantPush, wantError             bool
+	}{
+		{"hit", "0", "0", "0", false, false, false},
+		{"miss", "1", "0", "0", true, true, false},
+		{"probe error", "2", "0", "0", false, false, true},
+		{"build error", "1", "1", "0", true, false, true},
+		{"upload error", "1", "0", "1", true, true, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			dir := t.TempDir()
+			bin := filepath.Join(dir, "bin")
+			if err := os.Mkdir(bin, 0700); err != nil {
+				t.Fatal(err)
+			}
+			helpers := map[string]string{
+				"nix":      "printf 'nix %s\\n' \"$*\" >>\"$TEST_CALLS\"\ncase $1 in\neval) printf '%s\\n' \"$TEST_PATH\" ;;\nbuild) exit \"$BUILD_STATUS\" ;;\nesac\n",
+				"nixcache": "printf 'nixcache %s\\n' \"$*\" >>\"$TEST_CALLS\"\ncase $1 in\nprobe) exit \"$PROBE_STATUS\" ;;\npush) exit \"$PUSH_STATUS\" ;;\nesac\n",
+			}
+			for name, body := range helpers {
+				if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+body), 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+			t.Setenv("RUNNER_TEMP", dir)
+			t.Setenv("SYSTEM", "x86_64-linux")
+			t.Setenv("INTERMEDIATE_NAME", "tool")
+			t.Setenv("NIXCACHE_SUBSTITUTER", "http://127.0.0.1:37515?trusted=true")
+			t.Setenv("TEST_PATH", path)
+			t.Setenv("TEST_CALLS", filepath.Join(dir, "calls"))
+			t.Setenv("PROBE_STATUS", test.probeStatus)
+			t.Setenv("BUILD_STATUS", test.buildStatus)
+			t.Setenv("PUSH_STATUS", test.pushStatus)
+			output, err := exec.Command("bash", "-c", script).CombinedOutput()
+			if (err != nil) != test.wantError {
+				t.Fatalf("output=%s err=%v", output, err)
+			}
+			calls, err := os.ReadFile(filepath.Join(dir, "calls"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := "nix eval --accept-flake-config --raw .#intermediates.x86_64-linux.tool.outPath\n" +
+				"nixcache probe " + path + "\n"
+			if test.wantBuild {
+				want += "nix build --option extra-substituters http://127.0.0.1:37515?trusted=true --no-link .#intermediates.x86_64-linux.tool\n"
+			}
+			if test.wantPush {
+				want += "nixcache push --key intermediate/tool " + path + "\n"
+			}
+			if string(calls) != want {
+				t.Fatalf("calls=%s want=%s", calls, want)
+			}
+		})
+	}
+}
 
 func TestDiscoveryCacheAndPublicationStates(t *testing.T) {
 	bash, err := exec.LookPath("bash")
