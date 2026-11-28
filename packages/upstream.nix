@@ -192,6 +192,12 @@
   yazi-unwrapped = {
     alias = "yazi";
   };
+  # nixpkgs#592781 已修复 static GUI 依赖；unstable 包含修复并通过回归后去掉 channel pin。
+  zellij-unwrapped = {
+    platforms = [ "x86_64-linux" ];
+    version = "master";
+    alias = "zellij";
+  };
 
   ## ---- linux only -------------------------------------------------------
 
