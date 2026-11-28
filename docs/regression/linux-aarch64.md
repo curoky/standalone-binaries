@@ -28,5 +28,5 @@
 | `tesseract` | ⏸️ 停用 aarch64 | 🟡 | stock wrapper 归档后递归调用自身且 tessdata 路径失效；本地相对资源 packaging 超出 upstream-only 边界 | stock artifact 能以相对路径找到真实二进制和 tessdata 并完成 OCR 后恢复 | b4fd65b198c5 | `packages/default.nix`, `packages/tesseract/` |
 | `uv` | ⏸️ 停用 aarch64 | 🟡 | stock AWS-LC symbol generator 的 Go 调用不存在的 target GCC | stock 正确选择构建工具并通过完整 UV 构建与 artifact 验证后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `git-lfs` | ⏸️ 停用 aarch64 | 🟡 | man-page generator 继承 cross Go 的外链默认值却缺 native CC；stock ARM 同样使用 cross builder | stock generator 正确区分 host/target，完整 checks/artifact 通过后恢复 | — | `packages/upstream.nix`, `packages/regression/git-lfs/` |
-| `zellij` | ⏸️ 停用 aarch64 | 🟡 | 默认 terminal GUI feature 引入不支持 musl-static 的 GL/X11/Wayland；stock ARM 同样受限 | stock static target 排除或支持这些依赖并完成 artifact 后恢复 | — | `packages/upstream.nix`, `packages/regression/zellij/` |
+| `zellij` | ⏸️ 停用 aarch64 | 🟡 | unstable 的默认 GUI terminal 引入不支持 musl-static 的 GL/X11/Wayland；master 已修复，但 ARM stock artifact/运行尚未验证 | stock static target 不引入 GUI 动态依赖且完整 artifact/运行通过后恢复 | — | `packages/upstream.nix` |
 | `ripgrep` | ⏸️ 停用 aarch64 | 🟡 | stock Rust target 直接链接 PCRE2 static archive，与 Bat/Eza 的 ARM JIT `__clear_cache` 链接故障同类；按构建风险停用，未在当前 ARM 目标实测 | stock Rust/PCRE2 链接和完整 artifact 验证通过后恢复 | — | `packages/upstream.nix` |
