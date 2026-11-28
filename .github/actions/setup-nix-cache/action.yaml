@@ -1,0 +1,33 @@
+name: Set up Nix cache
+description: Install Nix and start the published cache client
+inputs:
+  index:
+    description: Frozen index artifact name; empty uses live cache
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: DeterminateSystems/nix-installer-action@v22
+      with:
+        summarize: false
+    - uses: ./.github/actions/install-nixcache
+    - uses: actions/download-artifact@v8
+      if: ${{ inputs.index != '' }}
+      with:
+        name: ${{ inputs.index }}
+        path: ${{ runner.temp }}
+    - name: Start Nix cache
+      shell: bash
+      env:
+        INDEX_ARTIFACT: ${{ inputs.index }}
+      run: |
+        args=()
+        if [[ -n "$INDEX_ARTIFACT" ]]; then
+          args=(--index "$RUNNER_TEMP/nixcache-index.json")
+        fi
+        nixcache serve "${args[@]}" >"$RUNNER_TEMP/nixcache.log" 2>&1 &
+        curl --retry 90 --retry-delay 1 --retry-all-errors -fsS \
+          "$NIXCACHE_STORE/nix-cache-info" || {
+            cat "$RUNNER_TEMP/nixcache.log"
+            exit 1
+          }

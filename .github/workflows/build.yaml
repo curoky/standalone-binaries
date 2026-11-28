@@ -5,11 +5,15 @@ on:
     paths:
       - '.github/workflows/build.yaml'
       - '.github/workflows/build-platform.yaml'
+      - '.github/actions/**'
       - '.github/release-platforms.json'
       - 'packages/**'
       - 'manifests/**'
       - 'lib/**'
       - 'cmd/artifact/**'
+      - 'cmd/binman/install.sh'
+      - 'go.mod'
+      - 'go.sum'
       - 'flake*'
   workflow_dispatch:
     inputs:

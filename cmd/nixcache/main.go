@@ -2,6 +2,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -47,17 +48,52 @@ func newCommand() *cobra.Command {
 	}
 	push.Flags().StringVar(&packageKey, "key", "", "stable package identity for retention")
 
+	var indexSystem string
 	index := &cobra.Command{
 		Use:   "index <path>",
-		Short: "Write a frozen index of the current platform cache",
+		Short: "Write a frozen index of a platform cache",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := validateSystem(indexSystem); err != nil {
+				return err
+			}
 			client, err := newRegistryClient(cacheRepository, false)
 			if err != nil {
 				return err
 			}
-			return createFrozenIndex(cmd.Context(), client, currentSystem(), args[0])
+			return createFrozenIndex(cmd.Context(), client, indexSystem, args[0])
 		},
+	}
+	index.Flags().StringVar(&indexSystem, "system", currentSystem(), "target Nix system")
+
+	var discoverSystem, suffix, indexPath, packageRootsPath string
+	discover := &cobra.Command{
+		Use:   "discover",
+		Short: "Check package cache roots and publications in one batch",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := validateSystem(discoverSystem); err != nil {
+				return err
+			}
+			client, err := newRegistryClient(artifactRepository, false)
+			if err != nil {
+				return err
+			}
+			statuses, err := discoverFromFiles(cmd.Context(), client, discoverSystem, suffix, indexPath, packageRootsPath)
+			if err != nil {
+				return err
+			}
+			return json.NewEncoder(cmd.OutOrStdout()).Encode(statuses)
+		},
+	}
+	discover.Flags().StringVar(&discoverSystem, "system", currentSystem(), "target Nix system")
+	discover.Flags().StringVar(&suffix, "artifact-suffix", "", "tool publication tag suffix")
+	discover.Flags().StringVar(&indexPath, "index", "", "validated frozen cache index")
+	discover.Flags().StringVar(&packageRootsPath, "roots", "", "package roots JSON from flake cacheRoots")
+	for _, name := range []string{"artifact-suffix", "index", "roots"} {
+		if err := discover.MarkFlagRequired(name); err != nil {
+			panic(err)
+		}
 	}
 
 	config := serveConfig{host: defaultHost, port: defaultPort}
@@ -161,7 +197,7 @@ func newCommand() *cobra.Command {
 		},
 	}
 
-	root.AddCommand(push, index, serve, probe, publication, prune, size)
+	root.AddCommand(push, index, discover, serve, probe, publication, prune, size)
 	return root
 }
 

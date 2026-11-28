@@ -22,17 +22,32 @@
 `dev.curoky.standalone.out-path`、`dev.curoky.standalone.archive-path` annotations。
 安装契约见 [Binman](../cmd/binman/AGENTS.md)，cache 协议见 [Nixcache](../cmd/nixcache/AGENTS.md)。
 
+## Command builds
+
+[`build-cmd.yaml`](../.github/workflows/build-cmd.yaml) 按平台原生测试 `cmd/`，共用 Go 环境
+构建并发布 `bm`、`nixcache`。发布 run 通过 `cmd-release` 串行，避免并发覆盖同一 tag。
+`artifact` 的正式构建仍属于 Nix derivation。
+
+消费方用 [`install-nixcache`](../.github/actions/install-nixcache/action.yaml) 在 runner 临时
+prefix bootstrap `bm`，再执行 `bm install nixcache`；client 来自 GHCR 已发布 tag，
+不绑定 checkout，也不本地编译。[`setup-nix-cache`](../.github/actions/setup-nix-cache/action.yaml)
+为构建 job 安装 Nix 与 client，启动 live 或冻结 index 的 substituter。
+
+改变 CLI 或 cache 协议时先完成 `build-cmd` 发布，再运行消费者；不回退到本地编译或旧命令。
+
 ## Discovery and build
 
-1. `discover` 从 GHCR 生成当前平台冻结的 cache index，作为保留一天的 Actions artifact
-   交给同平台 build jobs。Index 只含已验证的 metadata，NAR 按需下载。
-2. 普通模式 eval 当前平台 `cacheRoots`，通过 `nixcache serve --index` 检查每个包的
-   out、archive、source roots，再用 `nixcache publication` 检查工具 artifact 身份。
+1. 各平台 `discover` 均运行在 Ubuntu，通过显式 `--system` 从 GHCR 生成目标平台冻结的
+   cache index，作为保留一天的 Actions artifact 交给该平台 build jobs。Index 只含已验证的
+   metadata，NAR 按需下载；macOS runner 只承担原生构建和验证。
+2. 普通模式在 Linux eval 目标平台 `cacheRoots`，eval 前应用候选排除项。
+   `nixcache discover` 直接读取冻结 index 检查 out、archive、source roots，并在单进程内
+   有限并发检查工具 artifact 身份，复用 registry 连接与认证缓存，不启动本地 HTTP 服务。
 3. 只有缓存与发布状态都匹配才跳过。任一缺失则进入 build matrix；远端查询错误使
    discovery 失败，不当作缓存缺失。
 4. Build job 使用同一冻结 index，构建两项输出、上传 closure，再发布工具 artifact。
    Segment 的 `NIXCACHE_PACKAGE_KEY` 使用 matrix 包名；不能用 run ID 代替。
-5. `summary` 汇总发现数量和构建结果。
+5. 平台与候选选择、matrix 和 summary 保留为 workflow 内的脚本。
 
 ## Intermediate cache
 

@@ -58,7 +58,7 @@ func TestIntermediateCacheWorkflowTriggers(t *testing.T) {
 	if err := pushNode.Decode(&push); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{".github/workflows/cache-intermediates.yaml", ".github/release-platforms.json", "packages/**", "lib/**", "flake*"}
+	want := []string{".github/workflows/cache-intermediates.yaml", ".github/actions/**", ".github/release-platforms.json", "packages/**", "lib/**", "cmd/binman/install.sh", "flake*"}
 	if !slices.Equal(push.Paths, want) {
 		t.Fatalf("push paths=%v want=%v", push.Paths, want)
 	}
@@ -180,57 +180,107 @@ func TestCacheIntermediateOutputsWorkflow(t *testing.T) {
 	}
 }
 
-func TestDiscoveryCacheAndPublicationStates(t *testing.T) {
-	bash, err := exec.LookPath("bash")
-	if err != nil {
-		t.Skip("bash is not available")
-	}
-	workflow, err := os.ReadFile("../../.github/workflows/build-platform.yaml")
+func TestDiscoverySelectionWorkflow(t *testing.T) {
+	data, err := os.ReadFile("../../.github/workflows/build-platform.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, function, ok := strings.Cut(string(workflow), "          check() {")
-	if !ok {
-		t.Fatal("workflow discovery function is missing")
+	var workflow struct {
+		Jobs map[string]struct{ Steps []struct{ Name, Run string } }
 	}
-	function, _, ok = strings.Cut(function, "          export -f check")
-	if !ok {
-		t.Fatal("workflow discovery function boundary is missing")
-	}
-	bin := filepath.Join(t.TempDir(), "bin")
-	if err := os.Mkdir(bin, 0700); err != nil {
+	if err := yaml.Unmarshal(data, &workflow); err != nil {
 		t.Fatal(err)
 	}
-	helper := "#!/usr/bin/env bash\ncase $1 in\nprobe) [[ $2 != /nix/store/${MISS_ROOT:-none} ]] || exit 1; exit \"$PROBE_STATUS\" ;;\npublication) exit \"$PUBLICATION_STATUS\" ;;\nesac\n"
-	if err := os.WriteFile(filepath.Join(bin, "nixcache"), []byte(helper), 0700); err != nil {
-		t.Fatal(err)
+	var script string
+	for _, step := range workflow.Jobs["discover"].Steps {
+		if step.Name == "Select packages" {
+			script = step.Run
+		}
 	}
-	t.Setenv("RUNNER_TEMP", filepath.Dir(bin))
-	t.Setenv("SYSTEM", "x86_64-linux")
-	t.Setenv("ARTIFACT_SUFFIX", "linux-x86_64")
+	if script == "" {
+		t.Fatal("discovery selection step is missing")
+	}
 	for _, test := range []struct {
-		name, probe, publication, missRoot, want string
-		wantError                                bool
+		name, event, pkg, skip, roots, statuses, queryStatus string
+		count                                                int
+		checked, wantError                                   bool
 	}{
-		{"ready", "0", "0", "", "pkg\t1\t1\n", false},
-		{"cache only", "0", "1", "", "pkg\t1\t0\n", false},
-		{"publication only", "1", "0", "", "pkg\t0\t1\n", false},
-		{"neither", "1", "1", "", "pkg\t0\t0\n", false},
-		{"out missing", "0", "0", "out", "pkg\t0\t1\n", false},
-		{"archive missing", "0", "0", "archive", "pkg\t0\t1\n", false},
-		{"source missing", "0", "0", "source", "pkg\t0\t1\n", false},
-		{"second source missing", "0", "0", "source2", "pkg\t0\t1\n", false},
-		{"cache error", "2", "0", "", "", true},
-		{"publication error", "0", "2", "", "", true},
+		{name: "ready", event: "push", roots: `{"tool":{}}`, statuses: `[{"name":"tool","cacheReady":true,"published":true}]`, checked: true},
+		{name: "cache only", event: "push", roots: `{"tool":{}}`, statuses: `[{"name":"tool","cacheReady":true,"published":false}]`, count: 1, checked: true},
+		{name: "publication only", event: "push", roots: `{"tool":{}}`, statuses: `[{"name":"tool","cacheReady":false,"published":true}]`, count: 1, checked: true},
+		{name: "neither", event: "push", roots: `{"tool":{}}`, statuses: `[{"name":"tool","cacheReady":false,"published":false}]`, count: 1, checked: true},
+		{name: "schedule", event: "schedule", roots: `{"tool":{}}`, count: 1},
+		{name: "skip", event: "workflow_dispatch", skip: "true", roots: `{"tool":{}}`, count: 1},
+		{name: "single excluded package", event: "workflow_dispatch", pkg: "excluded", count: 1},
+		{name: "empty", event: "push", roots: `{}`, statuses: `[]`, checked: true},
+		{name: "query error", event: "push", roots: `{"tool":{}}`, queryStatus: "2", wantError: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			t.Setenv("PROBE_STATUS", test.probe)
-			t.Setenv("PUBLICATION_STATUS", test.publication)
-			t.Setenv("MISS_ROOT", test.missRoot)
-			script := "check() {" + function + "\ncheck \"$1\""
-			output, err := exec.Command(bash, "-c", script, "_", "pkg\t/nix/store/out\t/nix/store/archive\t/nix/store/source /nix/store/source2").CombinedOutput()
-			if (err != nil) != test.wantError || string(output) != test.want {
-				t.Fatalf("output=%q err=%v", output, err)
+			dir := t.TempDir()
+			for name, body := range map[string]string{
+				"nix":      "printf 'nix %s\\n' \"$*\" >>\"$TEST_CALLS\"\nprintf '%s\\n' \"$TEST_ROOTS\"\n",
+				"nixcache": "printf 'nixcache %s\\n' \"$*\" >>\"$TEST_CALLS\"\nprintf '%s\\n' \"$TEST_STATUSES\"\nexit \"$QUERY_STATUS\"\n",
+			} {
+				if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+body), 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+			t.Setenv("RUNNER_TEMP", dir)
+			t.Setenv("GITHUB_OUTPUT", filepath.Join(dir, "outputs"))
+			t.Setenv("TEST_CALLS", filepath.Join(dir, "calls"))
+			t.Setenv("TEST_ROOTS", test.roots)
+			t.Setenv("TEST_STATUSES", test.statuses)
+			t.Setenv("EVENT_NAME", test.event)
+			t.Setenv("PACKAGE_NAME", test.pkg)
+			t.Setenv("SKIP_DISCOVER", test.skip)
+			t.Setenv("SYSTEM", "aarch64-darwin")
+			t.Setenv("ARTIFACT_SUFFIX", "darwin-arm64")
+			t.Setenv("EXCLUDE_PKGS", "excluded")
+			t.Setenv("PUSH_EXCLUDE_PKGS", "slow")
+			status := test.queryStatus
+			if status == "" {
+				status = "0"
+			}
+			t.Setenv("QUERY_STATUS", status)
+			command := exec.Command("bash", "-c", script)
+			command.Dir = dir
+			output, err := command.CombinedOutput()
+			if (err != nil) != test.wantError {
+				t.Fatalf("output=%s err=%v", output, err)
+			}
+			outputs, err := os.ReadFile(filepath.Join(dir, "outputs"))
+			if test.wantError {
+				if !os.IsNotExist(err) {
+					t.Fatalf("failed discovery wrote outputs: %s", outputs)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantCount := "count=0\n"
+			if test.count == 1 {
+				wantCount = "count=1\n"
+			}
+			if !strings.Contains(string(outputs), wantCount) {
+				t.Fatalf("outputs=%s", outputs)
+			}
+			calls, err := os.ReadFile(filepath.Join(dir, "calls"))
+			if err != nil && !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(calls), "nixcache discover") != test.checked {
+				t.Fatalf("calls=%s", calls)
+			}
+			if test.pkg != "" && len(calls) > 0 {
+				t.Fatalf("single package should not eval or probe: %s", calls)
+			}
+			if !test.checked && !strings.Contains(string(outputs), "hits=not-checked\npublished=not-checked") {
+				t.Fatalf("outputs=%s", outputs)
+			}
+			if test.event == "push" && !strings.Contains(string(calls), "builtins.removeAttrs") {
+				t.Fatalf("exclusions must precede eval: %s", calls)
 			}
 		})
 	}

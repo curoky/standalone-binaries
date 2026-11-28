@@ -11,6 +11,8 @@
 - package 相互独立，不解析依赖、版本约束或 Nix cache。
 - YAML 是批量安装计划，不是完整 desired state；删除 YAML 条目不会卸载 package。
 
+构建发布与 CI bootstrap 见 [Release and cache](../../docs/release-model.md#command-builds)。
+
 ## OCI Artifact
 
 Package tag 是 `<package>-<architecture>`。Manifest 必须恰好包含一个

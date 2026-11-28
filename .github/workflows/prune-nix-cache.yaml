@@ -30,17 +30,7 @@ jobs:
           nix eval --accept-flake-config --json .#gcRoots >"$RUNNER_TEMP/roots.json.tmp"
           mv "$RUNNER_TEMP/roots.json.tmp" "$RUNNER_TEMP/roots.json"
 
-      - uses: actions/setup-go@v7
-        with:
-          go-version: '1.26'
-          cache-dependency-path: go.sum
-
-      - name: Build nixcache
-        env:
-          CGO_ENABLED: '0'
-        run: |
-          mkdir -p "$RUNNER_TEMP/bin"
-          go build -trimpath -ldflags="-s -w" -o "$RUNNER_TEMP/bin/nixcache" ./cmd/nixcache
+      - uses: ./.github/actions/install-nixcache
 
       - name: Report cache size before prune
         run: |
@@ -49,7 +39,7 @@ jobs:
           echo "Cache size before prune: $before" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Prune unreachable cache segments
-        run: $RUNNER_TEMP/bin/nixcache prune --roots "$RUNNER_TEMP/roots.json" --snapshot-keep 2 --package-retain-days 2 --package-keep 2
+        run: '"$RUNNER_TEMP/bin/nixcache" prune --roots "$RUNNER_TEMP/roots.json" --snapshot-keep 2 --package-retain-days 2 --package-keep 2'
 
       - name: Report cache size after prune
         run: |

@@ -4,9 +4,11 @@ on:
   push:
     paths:
       - '.github/workflows/cache-intermediates.yaml'
+      - '.github/actions/**'
       - '.github/release-platforms.json'
       - 'packages/**'
       - 'lib/**'
+      - 'cmd/binman/install.sh'
       - 'flake*'
   schedule:
     - cron: '0 18 * * 6'
@@ -70,31 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v7
-        with:
-          go-version: "1.26"
-          cache-dependency-path: go.sum
-
-      - uses: DeterminateSystems/nix-installer-action@v22
-        with:
-          summarize: false
-
-      - name: Build Nix cache client
-        env:
-          CGO_ENABLED: "0"
-        run: |
-          mkdir -p "$RUNNER_TEMP/bin"
-          go build -trimpath -ldflags="-s -w" -o "$RUNNER_TEMP/bin/nixcache" ./cmd/nixcache
-
-      - name: Start Nix cache
-        run: |
-          "$RUNNER_TEMP/bin/nixcache" serve \
-            >"$RUNNER_TEMP/nixcache.log" 2>&1 &
-          curl --retry 90 --retry-delay 1 --retry-all-errors -fsS \
-            "$NIXCACHE_STORE/nix-cache-info" || {
-              cat "$RUNNER_TEMP/nixcache.log"
-              exit 1
-            }
+      - uses: ./.github/actions/setup-nix-cache
 
       - name: Cache intermediate output
         run: |

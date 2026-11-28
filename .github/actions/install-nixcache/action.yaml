@@ -1,0 +1,12 @@
+name: Install Nix cache client
+description: Bootstrap bm and install the published nixcache into the runner's temporary prefix
+runs:
+  using: composite
+  steps:
+    - name: Install bm and nixcache
+      shell: bash
+      run: |
+        bash cmd/binman/install.sh --prefix "$RUNNER_TEMP"
+        "$RUNNER_TEMP/bin/bm" --prefix "$RUNNER_TEMP" install nixcache
+        "$RUNNER_TEMP/bin/nixcache" --help >/dev/null
+        echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
