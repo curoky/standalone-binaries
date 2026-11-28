@@ -3,13 +3,24 @@
 # 时缺少 libresolv。使用原生 Go，并仅为这些构建工具禁用 CGO；Darwin
 # 的 goDeps vendor fetch 也使用 native buildGoModule，不构建 target Go SDK。
 # 上游正确选择 build-platform Go/CC 后删除；保留 target 库与 SSL checks。
+# 消费方选择此局部 scope，覆盖 symbol generator 的自引用；不修改 buildPackages。
 {
-  aws-lc,
-  go,
-  buildGoModule,
+  pkgsStatic,
+  nativePkgs,
 }:
-(aws-lc.override { inherit go buildGoModule; }).overrideAttrs (old: {
-  env = (old.env or { }) // {
-    CGO_ENABLED = "0";
-  };
-})
+pkgsStatic.extend (
+  _: prev:
+  nativePkgs.lib.optionalAttrs prev.stdenv.hostPlatform.isStatic {
+    aws-lc =
+      (prev.aws-lc.override {
+        go = nativePkgs.go;
+        buildGoModule =
+          if prev.stdenv.hostPlatform.isDarwin then nativePkgs.buildGoModule else prev.buildGoModule;
+      }).overrideAttrs
+        (old: {
+          env = (old.env or { }) // {
+            CGO_ENABLED = "0";
+          };
+        });
+  }
+)

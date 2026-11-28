@@ -14,9 +14,9 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `aria2` | 📌 `24.11` + 📦 `bin` output | 🟡 | unstable 静态 darwin 缺 iconv 符号链接失败；CLI 位于独立 `bin` output | unstable 静态链接与 artifact 验证通过后删除 pin；保留 `bin` output | 624af665418d | `packages/upstream.nix` |
 | `autoconf` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/autoconf/` |
 | `automake` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/automake/` |
-| `aws-lc-build-go` | 🩹 公共 producer override | ✅ | stock static Go bootstrap 缺少 libresolv；symbol generator、SSL test runner 和 vendor fetch 使用 native Go，纯 Go 工具关闭 CGO | stock 正确选择 build-platform Go/CC，UV 与 SSL checks/artifact 通过后删除 | f4a03c008967 | `packages/regression/aws-lc/`, `packages/static-build-tools.nix` |
+| `aws-lc-build-go` | 🩹 共享 producer scope | ✅ | UV、pnpm 的 stock static Go bootstrap 缺少 libresolv；symbol generator、SSL test runner 和 vendor fetch 使用 native Go，纯 Go 工具关闭 CGO | stock 正确选择 build-platform Go/CC，全部消费方与 SSL checks/artifact 通过后删除 | f4a03c008967 | `packages/regression/aws-lc/`, `packages/default.nix` |
 | `biome` | ⏸️ 未接入 darwin | 🟡 | stock 冷构建仍在 fat-LTO 链接，尚未完成 checks 与 artifact 验证；未确认上游构建失败 | 在目标机完成 stock 构建、上游 checks 与搬迁运行验证后接入 | — | `packages/upstream.nix` |
-| `build-tool-splicing` | 🩹 公共 package-set patch | ✅ | Graphite2/rsync 的 build-only Python 和 wget 的 build-only Perl 强制使用 native package set，并门禁错误平台的 native inputs | 各 upstream producer 正确选择 native interpreter 后逐项删除 override；门禁保留 | — | `packages/static-build-tools.nix`, `lib/validate-native-build-inputs.nix` |
+| `graphite2-build-python` | 🩹 共享 producer scope | ✅ | ImageMagick、Poppler 的组合 build-only Python 环境丢失 splice metadata，显式使用 native Python 避开 broken static Python；native-input 门禁保留 | stock 正确选择 build-platform Python 后删除 override | — | `packages/regression/graphite2/`, `packages/default.nix` |
 | `cloc` | 📦 本地 | ❌ | sibling Perl 与模块 bundling；禁用 install check | 同级 runtime packaging 与沙箱内不可运行的 check 边界保留 | — | `packages/perlPackages/cloc.nix` |
 | `colima` | 📦 native selection | ✅ | Darwin native；Go 资源仍含 store 引用 | 资源路径 portable 后恢复默认；resolver 独立回归 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/normalize.go`, `cmd/artifact/binary.go` |
 | `curl` | 📦 本地 | ❌ | 内置 CA bundle 与相对路径 wrapper | 自包含证书定位是 packaging | — | `packages/curl/` |
@@ -50,20 +50,22 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `pango` (imagemagick 内部) | 🩹 内部依赖 | ✅ | 公共 cross file 已生成 aarch64，仍缺 macos subsystem/ObjC 配置；局部 cross file 保留至 Darwin 完成移除验证 | nixpkgs cross file 直接生成标准 CPU family/subsystem，且 ImageMagick 完整 artifact 通过后删除 override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
 | `perl` | 🩹 + 📦 本地 | 🟡 | 静态依赖、相对 install name 与 wrapper | 只删除 stock 已覆盖的依赖/link patch | — | `packages/perlPackages/` |
 | `postgresql` | 🩹 + 📦 本地 | 🟡 | 基于 `pkgsStatic.libpq` 追加 psql；OpenSSL 使用 macOS 系统目录，移除上游 Linux CA 路径与 Nix profile fallback patch | `pkgsStatic.libpq` 上游提供 psql，且 OpenSSL 的证书与资源默认路径均不依赖 store | dc5d91f84032 | `packages/postgresql/` |
+| `pnpm` | 🩹 producer 选择 | ✅ | 通过共享 AWS-LC scope 修正其构建期 Go 工具，pnpm 自身保留上游构建和 checks | AWS-LC producer 修正可移除且 pnpm 完整 artifact 通过 | — | `packages/regression/aws-lc/`, `packages/default.nix` |
 | `radare2` | ⏸️ 停用 darwin | ❌ | 产品不要求 macOS 支持；仅在 Linux 包集合接入 | 产品边界，不作为上游回归目标 | — | `packages/upstream.nix` |
 | `rclone` | 📦 native selection | ✅ | Darwin native；保留三项 Go 资源 store 引用 | 资源路径 portable 后关闭；resolver 独立回归 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go`, `docs/package-strategies/go.md` |
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
 | `rizin` | ⏸️ 停用 darwin | ❌ | 产品不要求 macOS 支持；仅在 Linux 包集合接入 | 产品边界，不作为上游回归目标 | — | `packages/default.nix` |
-| `rsync` | 🩹 + 📦 本地 | 🟡 | preBuild 引用 broken static Python；移除 native check CC 后 partial retry test 缺 `cc`；libiconv 指系统库 | stock 正确选择 native Python 与 check CC 后删工具修正；系统 iconv ABI 与相对 runtime packaging 保留 | 2786a2a72088 | `packages/static-build-tools.nix`, `packages/rsync/darwin.nix` |
+| `rsync` | 🩹 + 📦 本地 | 🟡 | preBuild 引用 broken static Python；移除 native check CC 后 partial retry test 缺 `cc`；libiconv 指系统库 | stock 正确选择 native Python 与 check CC 后删工具修正；系统 iconv ABI 与相对 runtime packaging 保留 | 2786a2a72088 | `packages/rsync/darwin.nix` |
 | `shared-mime-info` (imagemagick 内部) | 🩹 内部依赖 | ✅ | `fetchFromGitLab` 解包源码导入 Darwin store 时，`calc.sct` 测试样本被系统拒绝读取；改用相同上游归档作为 flat fixed-output source | stock native/static `shared-mime-info` 源码可导入 store，且 ImageMagick 完整 artifact 通过后删除 source override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
-| `smartmontools` | 🩹 本地 | 🟡 | 关外部 drive DB + native autoreconfHook/hostname（避 static Perl） | static Perl 修复后删 build-tool override；CLI 配置保留 | dc5d91f84032 | `packages/static-build-tools.nix`, `packages/smartmontools/darwin.nix` |
+| `smartmontools` | 🩹 本地 | 🟡 | 关外部 drive DB + native autoreconfHook/hostname（避 static Perl） | static Perl 修复后删 build-tool override；CLI 配置保留 | dc5d91f84032 | `packages/smartmontools/darwin.nix` |
 | `supercronic` | 📦 native selection | ✅ | native；resolver 由 artifact 修正 | `pkgsStatic` 可构建并 portable 后恢复默认 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go` |
 | `tesseract` | 🩹 + 📦 本地 | 🟡 | 去 training-only Pango 避免 static GLib 配置失败；同时链接 GNU/Apple iconv ABI 时仅隐藏 Apple archive 内重复的 `__libiconv_version`；相对路径 runtime 内置 `tessdata_best` 的 `eng`/`chi_sim`/`chi_tra`/`osd`，其他模型由外部 `TESSDATA_PREFIX` 提供 | static GLib/Pango 可构建且 iconv ABI 冲突消失后删 override；保留 Darwin runtime packaging | e12c65a91594 | `packages/tesseract/darwin.nix` |
 | `tmux-plugins` | 📦 本地 | ❌ | 独立发布 `.tmux.conf` 数据 | 数据 bundle 是产品 | — | `packages/tmux-plugins/` |
 | `tzdata` | 🩹 公共 package-set override | ✅ | now.ck 用墙上时钟校验发布时的 zonenow.tab，DST 切换后组会合并；sourceRoot 为 `.` 时，并行构建还会使 Nix 把生成的 `.attrs` 文件时间误作 SOURCE_DATE_EPOCH；从源码 `version` 的 mtime 固定检查时刻，保留全部 checks | stock 稳定地用源码发布时间运行 now.ck，TZ 数据、JQ、Starship 与 PostgreSQL 的完整 artifact 验证通过后删除 | f4a03c008967 | `packages/regression/tzdata/`, `packages/static-overrides.nix` |
+| `uv` | 🩹 producer 选择 | ✅ | 通过共享 AWS-LC scope 修正其构建期 Go 工具，UV 自身保留上游构建和 checks | AWS-LC producer 修正可移除且 UV 完整 artifact 通过 | — | `packages/regression/aws-lc/`, `packages/default.nix` |
 | `vim` | 📦 本地 | ❌ | wrapper 相对设置 `VIMRUNTIME` | 可搬运 runtime 定位必须保留 | — | `packages/vim/` |
 | `vim-plugins` | 📦 本地 | ❌ | 聚合固定 Vim plugins | plugin bundle 是产品 | — | `packages/vim-plugins/` |
-| `wget` | 🩹 + 📦 本地 | 🟡 | 公共 native Perl build tool override + CA wrapper | upstream 正确选择 native Perl 后删公共 override；保留 CA packaging | — | `packages/static-build-tools.nix`, `packages/wget/` |
+| `wget` | 🩹 + 📦 本地 | 🟡 | native Perl build tool override + CA wrapper | upstream 正确选择 native Perl 后删工具 override；保留 CA packaging | — | `packages/wget/` |
 | `x265` (imagemagick/ffmpeg 内部) | 🩹 内部依赖 | ✅ | stock `pkgsStatic.x265` 构建静态库后在 `postInstall` 主动删除全部 `.a`，libheif 因此只能启用 HEIC 解码；共享 producer 按消费方保留 8-bit 或 10/12-bit archives | stock static x265 保留 library，且 ImageMagick HEIC roundtrip/FFmpeg artifact 验证通过后删除 override | 7fd4004d0511 | `packages/regression/x265/` |
 | `zsh` | 🩹 + 📦 本地 | 🟡 | 静态 module patches + FPATH wrapper + 相对 module path/zshenv packaging | 逐项删编译 patch，保留 relocation packaging | — | `packages/zsh/` |
 | `zsh-plugins` | 📦 本地 | ❌ | 聚合 oh-my-zsh、plugins，并预生成 atuin/starship plugin | plugin bundle 与预生成 shell integration 是产品 | — | `packages/zsh-plugins/` |

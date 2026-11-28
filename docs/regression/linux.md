@@ -17,12 +17,12 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `aria2` | 📦 output 选择 | ❌ | 上游 out 只有 library metadata，x86_64 选择 bin 发布 aria2c | CLI output 是产品边界 | — | `packages/upstream.nix` |
 | `atuin` | 🩹 本地 | ✅ | SQLx proc macro 的 host 库错选；显式提供 native pkg-config/SQLite/OpenSSL/zlib；Luau 静态 libstdc++ 还需 target 与 doctest static relocation；限制 harness 测试并发避免大量 SQLite 用例竞争导致原时间断言超时 | stock 正确区分 host/target 库，默认测试调度通过全部 checks 和 doctest、搬迁后的 history 操作通过后删除 | 2786a2a72088 | `packages/regression/atuin/` |
 | `aardvark-dns` | 🩹 Podman 内部依赖 | ✅ | musl 无 `close_range` wrapper，patch 改用 raw syscall | 上游改用 musl-safe close_range 后删 patch | 2786a2a72088 | `packages/regression/aardvark-dns/` |
-| `aws-lc-build-go` | 🩹 公共 producer override | ✅ | symbol generator 继承 cross Go 默认值找不到 target CC；用 native Go 并对纯 Go 工具设置 `CGO_ENABLED=0`，保留 SSL checks | stock producer 的 symbol generator 与 SSL test runner 使用正确的 build-platform Go/CC 后删除 | 2786a2a72088 | `packages/regression/aws-lc/`, `packages/static-build-tools.nix` |
+| `aws-lc-build-go` | 🩹 共享 producer scope | ✅ | Codex、mise、pnpm、UV 的 symbol generator 继承 cross Go 默认值找不到 target CC；用 native Go 并对纯 Go 工具设置 `CGO_ENABLED=0`，保留 SSL checks | stock producer 的 symbol generator 与 SSL test runner 使用正确的 build-platform Go/CC 后删除 | 2786a2a72088 | `packages/regression/aws-lc/`, `packages/default.nix` |
 | `automake` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/automake/` |
 | `buildah` | 🩹 本地 | ✅ | 纯 Go OpenPGP 避开完整 GnuPG→OpenLDAP 的 musl-static Cyrus SASL 失败 | stock `buildah-unwrapped` 使用静态兼容的签名 backend 通过完整 artifact 流程 | 2786a2a72088 | `packages/regression/buildah/` |
-| `build-tool-splicing` | 🩹 公共 package-set patch | ✅ | Graphite2/Rizin 的 build-only Python 和 Rizin 的 build-only Perl/CC 使用 native package set；门禁错误平台的 native inputs | 各 upstream producer 正确选择 native build tool 后逐项删除 override；门禁保留 | — | `packages/static-build-tools.nix`, `lib/validate-native-build-inputs.nix` |
+| `graphite2-build-python` | 🩹 共享 producer scope | ✅ | FFmpeg、ImageMagick、Poppler、Tesseract 的组合 build-only Python 环境丢失 splice metadata，显式使用 native Python；native-input 门禁保留 | stock 正确选择 build-platform Python 后删除 override | — | `packages/regression/graphite2/`, `packages/default.nix` |
 | `gdu` | 🩹 本地 | ✅ | 输出错误测试改用确定失败路径；顶层分析器改用 sync.WaitGroup 修复提前结束统计；保留全部 checks | stock 错误路径测试不依赖根目录权限、目录统计无完成竞态且完整 artifact 通过后逐项删除 | — | `packages/regression/gdu/` |
-| `git-lfs` | 🩹 公共 producer override | ✅ | preBuild 与 goModules 的 man-page generator 需 native Go/CGO=0；target 保持上游链接与 checks | stock generator 正确区分 host/target Go 配置后删除 | — | `packages/regression/git-lfs/`, `packages/static-build-tools.nix`, `packages/upstream.nix` |
+| `git-lfs` | 🩹 本地 | ✅ | preBuild 与 goModules 的 man-page generator 需 native Go/CGO=0；仅关闭 CGO 仍继承 cross Go 外链默认值并缺 runtime/cgo 与 gcc；target 保持上游链接与 checks | stock generator 正确区分 host/target Go 配置后删除 | 2786a2a72088 | `packages/regression/git-lfs/`, `packages/default.nix` |
 | `go-build-tool` | 🩹 公共 package-set patch | ✅ | 默认及版本化 `buildGoModule` 的 native Go 移除三个资源路径 patch；未移除时 Age 最终二进制仍嵌入失效的 tzdata/IANA store 路径 | stock native Go 不再向 consumer 嵌入 store 资源路径 | 2786a2a72088 | `packages/regression/go-build-tool/`, `packages/static-build-tools.nix` |
 | `busybox` | 🩹 + 📦 本地 | 🟡 | udhcpc 与配套脚本改为 sibling 相对定位 | 上游支持可搬运资源定位后删 patch；保留脚本 packaging | 2786a2a72088 | `packages/busybox/` |
 | `clang-tools-18` | 📦 本地 | ❌ | 固定 LLVM 18，只提取瘦身 `clang-format-18` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
@@ -74,7 +74,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `parallel` | 📦 本地 | ❌ | 多入口 sibling Perl wrappers | runtime packaging 必须保留 | — | `packages/perlPackages/parallel.nix` |
 | `patchelf` | 📌 `25.05` | ✅ | unstable check `__TMC_END__` relocation 失败 | Linux 用 unstable 并满足 musl-static portability | 2786a2a72088 | `packages/upstream.nix` |
 | `perl` | 🩹 + 📦 本地 | 🟡 | 注入 Compress::Raw::Lzma + IO::Compress::Brotli 静态 XS + wrapper | 只删 stock 已覆盖的依赖/link patch | 2786a2a72088 | `packages/perlPackages/` |
-| `pnpm` | 🩹 本地 | ✅ | Rust 依赖的 host C helper 错误继承全局 `-static`，仅对该 helper 禁用此 flag | stock `pkgsStatic.pnpm` 的完整 artifact 流程通过 | 2786a2a72088 | `packages/regression/pnpm/linux.nix` |
+| `pnpm` | 🩹 本地 | ✅ | Rust 依赖的 host C helper 错误继承全局 `-static`，仅对该 helper 禁用此 flag；AWS-LC 使用共享 native Go scope | stock `pkgsStatic.pnpm` 的完整 artifact 流程通过 | 2786a2a72088 | `packages/regression/pnpm/linux.nix`, `packages/regression/aws-lc/` |
 | `podman5` | 📌 源码版本 + 🩹 + 📦 本地 | 🟡 | 固定最新 5.x 维护版 5.8.9；去 systemd outputs、恢复静态 runc；packaging 见 Podman DESIGN.md | 分别回归编译修正；5.x 版本边界与 packaging 保留 | 2786a2a72088 | `packages/podman/DESIGN.md`、`packages/podman/podman5.nix` |
 | `podman5-rootless` | 📦 本地 | ❌ | per-user wrapper、宿主 ID-map 接口、状态与 s6 packaging | 独立 rootless 产品边界必须保留 | — | `packages/podman-rootless/` |
 | `podman6` | 📌 + 🩹 + 📦 本地 | 🟡 | 固定 6.1.0、去 systemd outputs、恢复静态 runc；packaging 与产品边界见 podman DESIGN.md | 分别回归编译修正；6.1.0 版本与 packaging 保留 | 2786a2a72088 | `packages/podman/DESIGN.md`、`packages/podman/podman6.nix` |
@@ -96,14 +96,15 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `python315` | 📦 本地 | ❌ | 静态 CPython 与内建扩展模块 | 多版本静态 runtime 是产品决策 | — | `packages/pythonPackages/python/` |
 | `radare2` | 📦 本地 | ❌ | stock 编译通过，但 baked prefix 使搬迁后类型库缺失；相对 wrapper 设置原生 `R2_PREFIX` | 上游按 executable 相对定位 SDB 数据后再评估包装 | — | `packages/radare2/` |
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
-| `rizin` | 🩹 + 📦 本地 | 🟡 | native cc/wrap 与 libdemangle 静态构建修正；恢复上游 portable 路径和相对 Meson 目录，x86.as 使用包内静态 GNU assembler | 上游逐项补齐后删除构建修正；保留资源和 helper portability | 2786a2a72088 | `packages/static-build-tools.nix`, `packages/rizin/` |
+| `rizin` | 🩹 + 📦 本地 | 🟡 | native Python/Perl/CC、wrap 与 libdemangle 静态构建修正；恢复上游 portable 路径和相对 Meson 目录，x86.as 使用包内静态 GNU assembler | 上游逐项补齐后删除构建修正；保留资源和 helper portability | 2786a2a72088 | `packages/rizin/` |
 | `s6` | 🩹 本地 | 🟡 | 去 baked prefix patch | 输出无 store 路径 | 2786a2a72088 | `packages/s6Packages/s6.nix` |
 | `s6-linux-init` | 🩹 + 📦 本地 | 🟡 | 去 baked prefix patch + symlinkJoin | 产物与生成脚本无 store 路径 | 2786a2a72088 | `packages/s6Packages/s6-linux-init.nix` |
 | `s6-rc` | 🩹 本地 | 🟡 | 去 baked prefix patch | 产物与生成服务无 store 路径 | 2786a2a72088 | `packages/s6Packages/s6-rc.nix` |
 | `su` | 📦 output 选择 | ❌ | 与 `shadow` 分别发布上游 `su` 与 `out` output，不再合并命令集 | 独立包和 output 选择是产品边界；stock Shadow 已通过静态构建 | 2786a2a72088 | `packages/upstream.nix` |
-| `skaware-build-pkg-config` | 🩹 公共 | 🟡 | cross-static scope 注入 build-platform pkg-config | 上游 scope 正确 splice pkg-config 后删除公共 override | 2786a2a72088 | `packages/static-build-tools.nix` |
+| `skaware-build-pkg-config` | 🩹 共享 producer scope | 🟡 | 整组 Skaware/s6 工具在局部 scope 注入 build-platform pkg-config；保持原有各包输出与资源修正 | 上游 scope 正确 splice pkg-config 后删除 builder override | 2786a2a72088 | `packages/regression/skaware-build-tools/`, `packages/default.nix` |
+| `uv` | 🩹 producer 选择 | ✅ | 通过共享 AWS-LC scope 修正其构建期 Go 工具，UV 自身保留上游构建和 checks | AWS-LC producer 修正可移除且 UV 完整 artifact 通过 | — | `packages/regression/aws-lc/`, `packages/default.nix` |
 | `sudo` | 🩹 本地 | 🟡 | 去 pam（`--disable-pam`）纯静态；setuid 外部设置 | 上游 pam 可静态化后删 override；setuid 边界保留 | b4fd65b198c5 | `packages/regression/sudo/` |
-| `tesseract` | 📦 本地 | ❌ | 真实二进制与 `tessdata_best` 的 `eng`/`chi_sim`/`chi_tra`/`osd` 使用相对路径 wrapper 共同打包，其他模型由外部 `TESSDATA_PREFIX` 提供 | 可搬运 tessdata 定位和中英文最高精度默认数据必须保留 | e12c65a91594 | `packages/tesseract/` |
+| `tesseract` | 🩹 + 📦 本地 | 🟡 | Graphite2 使用共享 native Python scope；真实二进制与中英文最高精度 tessdata_best 使用相对 wrapper，其他模型由外部 TESSDATA_PREFIX 提供 | Graphite2 producer 可回归；可搬运 tessdata 定位和默认模型必须保留 | e12c65a91594 | `packages/tesseract/`, `packages/regression/graphite2/` |
 | `tmux-plugins` | 📦 本地 | ❌ | 独立发布 `.tmux.conf` 数据 | 数据 bundle 是产品 | — | `packages/tmux-plugins/` |
 | `util-linux` | 📦 output 选择 | ❌ | 上游 out 只有数据，x86_64 选择 bin 保留命令和被拆分的 helpers | 命令集 output 是产品边界 | — | `packages/upstream.nix` |
 | `vim` | 📦 本地 | ❌ | wrapper 相对设置 `VIMRUNTIME` | 可搬运 runtime 定位必须保留 | — | `packages/vim/` |

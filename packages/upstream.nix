@@ -175,9 +175,6 @@
   };
   mcfly = { };
   miniserve = { };
-  pnpm = {
-    platforms = [ "aarch64-darwin" ];
-  };
   procs = { };
   ripgrep = {
     platforms = [
@@ -396,23 +393,6 @@
     version = "24.05";
   };
 
-  # s6 stack
-  s6-dns = {
-    platforms = [ "x86_64-linux" ];
-    output = [ "bin" ];
-  };
-  s6-linux-utils = {
-    platforms = [ "x86_64-linux" ];
-    output = [ "bin" ];
-  };
-  s6-networking = {
-    platforms = [ "x86_64-linux" ];
-    output = [ "bin" ];
-  };
-  s6-portable-utils = {
-    platforms = [ "x86_64-linux" ];
-    output = [ "bin" ];
-  };
   # go pkgs
   age = {
     "aarch64-darwin" = {
@@ -491,10 +471,7 @@
     };
   };
   git-lfs = {
-    platforms = [
-      "x86_64-linux"
-      "aarch64-darwin"
-    ];
+    platforms = [ "aarch64-darwin" ];
     "aarch64-darwin" = {
       isStatic = false;
     };
@@ -697,11 +674,5 @@
   };
   shellcheck = {
     output = [ "bin" ];
-  };
-  uv = {
-    platforms = [
-      "x86_64-linux"
-      "aarch64-darwin"
-    ];
   };
 }
