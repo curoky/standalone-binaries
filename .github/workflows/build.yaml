@@ -12,6 +12,7 @@ on:
       - 'lib/**'
       - 'cmd/artifact/**'
       - 'cmd/binman/install.sh'
+      - 'tools/free-disk-space*.sh'
       - 'go.mod'
       - 'go.sum'
       - 'flake*'
@@ -55,6 +56,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+
+      - name: Test disk cleanup
+        run: bash tools/free-disk-space-test.sh
 
       - name: Install Nix
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.name != '' && inputs.name != '*' }}
