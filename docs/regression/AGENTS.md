@@ -2,6 +2,8 @@
 
 记录当前 pin、构建修正、资源包装和例外，供 agent 判断哪些可以移除。
 人查平台支持用 [Package support](../packages.md)；这里不记录发布成功状态。
+默认 channel 的纯上游包及仅改变导出名的 alias 不列为定制；选择来源见
+[上游选择](../../packages/upstream.nix)。
 
 | 范围 | 记录 |
 | --- | --- |

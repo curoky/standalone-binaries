@@ -597,6 +597,9 @@
       isStatic = false;
     };
   };
+  yq-go = {
+    alias = "yq";
+  };
   lark-cli = {
     "aarch64-darwin" = {
       isStatic = false;
