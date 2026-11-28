@@ -16,8 +16,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 需要另装 Git，并确保 `git` 在 `PATH` 中。
 `gnupg` 使用上游 `gnupgMinimal`，仅附带 `gpg`，不附带 `gpg-agent`、`pinentry` 或
 `dirmngr`；可独立执行公钥导入、加密和验签，不提供自包含的私钥签名与解密能力。
-`nil` 的 x86_64 版本默认从 `PATH` 查找另行安装的 `nixfmt`；ARM64 stock 版本需设置 LSP
-配置 `{"nil":{"formatting":{"command":["nixfmt"]}}}`，覆盖默认 formatter 的 store 路径。
+`nil` 的两个 Linux 版本默认从 `PATH` 查找另行安装的 `nixfmt`，无需额外 LSP formatter 配置。
 
 ## Cross-platform
 
@@ -123,7 +122,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `nerd-fonts-ubuntu-mono` | ✅ | ✅ | ✅ |
 | `netcat` | ✅ | ✅ | ✅ |
 | `netron` | 🩹 | — | 🩹 |
-| `nil` | 🩹 | ✅ | — |
+| `nil` | 🩹 | 🩹 | — |
 | `ninja` | ✅ | ✅ | ✅ |
 | `nixcache` | ✅ | ✅ | ✅ |
 | `nixfmt` | ✅ | ✅ | ✅ |

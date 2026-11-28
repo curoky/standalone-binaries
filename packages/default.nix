@@ -3,7 +3,6 @@
   pkgs,
   pkgsStatic,
 }:
-assert system != "aarch64-linux";
 let
   inherit (pkgs) lib;
   mergePackageSets = import ../lib/merge-package-sets.nix { inherit lib; };
@@ -13,6 +12,7 @@ let
   crun = pkgsStatic.callPackage ./regression/crun { };
   gpgme = pkgsStatic.callPackage ./regression/gpgme { };
   aardvark-dns = pkgsStatic.callPackage ./regression/aardvark-dns { };
+  nil = pkgsStatic.callPackage ./regression/nil { };
 
   common = {
     # Resource bundles.
@@ -218,16 +218,19 @@ let
 
   x86_64-linux = {
     git = pkgsStatic.callPackage ./git { };
-    nil = pkgsStatic.callPackage ./regression/nil { };
+    inherit nil;
     python311 = mkPython {
       python = pkgsStatic.python311;
       setupLocal = ./pythonPackages/python/311/Setup.local;
     };
   };
 in
-mergePackageSets system {
-  inherit common;
-  linux = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux linux;
-  darwin = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin darwin;
-  x86_64-linux = lib.optionalAttrs (system == "x86_64-linux") x86_64-linux;
-}
+if system == "aarch64-linux" then
+  { inherit nil; }
+else
+  mergePackageSets system {
+    inherit common;
+    linux = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux linux;
+    darwin = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin darwin;
+    x86_64-linux = lib.optionalAttrs (system == "x86_64-linux") x86_64-linux;
+  }

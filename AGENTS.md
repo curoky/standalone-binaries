@@ -11,9 +11,10 @@
 - Linux ELF 使用 musl 全静态链接。macOS 只加载系统库或包内相对路径 dylib。
   程序、脚本、资源和 helper 不得依赖运行机器的 `/nix/store`。
   已有例外集中在[产物边界](docs/package-strategies/special-cases.md)，新增或改变例外需确认。
-- 支持 `x86_64-linux`、`aarch64-linux`、`aarch64-darwin`。ARM64 Linux 只接入
-  stock nixpkgs 包，允许选择 channel、output 和别名；不维护本地 patch、override 或 wrapper。
-  stock 构建失败时停用该平台。
+- 支持 `x86_64-linux`、`aarch64-linux`、`aarch64-darwin`。ARM64 Linux 优先使用
+  stock nixpkgs 包，允许选择 channel、output 和别名；必要时只复用 x86_64 Linux
+  已有修正，不新增 ARM64 专属 patch、override 或 wrapper。上游与共享修正均不可用时
+  停用该平台；接入前须完成 ARM64 验证。
 - `packages/upstream.nix` 选择上游包，默认 unstable、静态、`out`；省略默认字段。
   `packages/default.nix` 显式接入本地包。每个平台的最终导出名只能有一个来源；
   upstream、本地分组和 manifest alias 合并时遇到重名即失败。索引只负责选择和接线。

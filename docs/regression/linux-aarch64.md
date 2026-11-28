@@ -1,9 +1,18 @@
-# ARM64 Linux platform exclusions
+# ARM64 Linux customizations
 
 <!-- markdownlint-disable MD013 -->
 
-本表记录 ARM64 Linux 的停用原因。该平台只选 stock 包，不维护本地修正；x86 的构建 workaround 若也可能阻断 ARM stock 构建，停用相应 ARM 包，纯 wrapper/资源配置不据此停用；
+本表记录 ARM64 Linux 的停用原因与已接入的共享修正。维护边界见根 [AGENTS.md](../../AGENTS.md)。
+已有 x86_64 修正可在 ARM64 验证后复用；下表中尚未验证的共享路径不据此自动恢复平台。
 两个 Linux 平台共用的 pin 见 [linux.md](linux.md)。字段含义见 [AGENTS.md](AGENTS.md)。
+
+## Shared fixes
+
+`nil` 与 x86_64 共用 [`packages/regression/nil/`](../../packages/regression/nil/)：
+清除编译期 formatter store 路径，恢复默认从 PATH 查找另行安装的 nixfmt，并执行同一
+LSP 回归测试。不启用公共 producer overlay；删除条件见 [Linux 回归表](linux.md)。
+
+## Platform exclusions
 
 | 包 | 定制 | 回归 | 原因与保留边界 | 回归判据 | 已测 unstable | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -17,15 +26,15 @@
 | `git` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 的 Rust `libgitcore.a` 引用 musl 不提供的 `*64` 符号；`26.05`、`25.11`、`25.05` stock 均失败于 `t2082` | 任一受支持 channel 的 stock 包完整构建及 artifact 校验通过后恢复 | b4fd65b198c5 | `packages/upstream.nix` |
 | `git-absorb` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 的 PCRE2 JIT 静态归档缺少 `__clear_cache`，ARM64 链接失败 | stock 包无需本地修正即可完成 artifact 构建后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `gotools` | ⏸️ 停用 aarch64 | 🟡 | stock asmdecl 测试混用 target CC，ARM GCC 收到不支持的 `-m64` | stock 使用正确的测试编译环境且完整 checks/artifact 通过后恢复 | f4a03c008967 | `packages/upstream.nix` |
-| `imagemagick` | ⏸️ 停用 aarch64 | 🟡 | stock Potrace cross configure 误用 bundled getopt，且四项可选 delegate 静态构建失败；本地修正超出 upstream-only 边界 | stock ImageMagick 完整构建及 artifact 校验通过后恢复 | — | `packages/default.nix`, `packages/imagemagick/` |
+| `imagemagick` | ⏸️ 停用 aarch64 | 🟡 | stock Potrace cross configure 误用 bundled getopt，且四项可选 delegate 静态构建失败；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | — | `packages/default.nix`, `packages/imagemagick/` |
 | `patchelf` | 📌 `25.05` + ⏸️ 停用 aarch64 | 🟡 | unstable checks 构建测试共享库时找不到 `-lbar` 与 `-lbar-scoped`；x86_64 仍走 `25.05` pin | unstable 完整构建及 artifact 校验通过后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `pnpm` | ⏸️ 停用 aarch64 | ❌ | ARM64 Linux 不再作为 pnpm 的发布目标 | 重新纳入产品范围且 stock 包完整构建及 artifact 校验通过后恢复 | — | `packages/upstream.nix` |
 | `python311` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 带动态 ELF `lib-dynload/*.so`，不满足 Linux 纯静态产物约束 | stock artifact 不再包含动态 ELF 后恢复 | b4fd65b198c5 | `packages/upstream.nix` |
-| `s6-dns` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要本地 skaware pkg-config producer override，超出 upstream-only 边界 | stock 包无需本地 override 即可完整构建后恢复 | f4a03c008967 | `packages/upstream.nix` |
-| `s6-linux-utils` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要本地 skaware pkg-config producer override，超出 upstream-only 边界 | stock 包无需本地 override 即可完整构建后恢复 | f4a03c008967 | `packages/upstream.nix` |
-| `s6-networking` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要本地 skaware pkg-config producer override，超出 upstream-only 边界 | stock 包无需本地 override 即可完整构建后恢复 | f4a03c008967 | `packages/upstream.nix` |
-| `s6-portable-utils` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要本地 skaware pkg-config producer override，超出 upstream-only 边界 | stock 包无需本地 override 即可完整构建后恢复 | f4a03c008967 | `packages/upstream.nix` |
-| `tesseract` | ⏸️ 停用 aarch64 | 🟡 | stock wrapper 归档后递归调用自身且 tessdata 路径失效；本地相对资源 packaging 超出 upstream-only 边界 | stock artifact 能以相对路径找到真实二进制和 tessdata 并完成 OCR 后恢复 | b4fd65b198c5 | `packages/default.nix`, `packages/tesseract/` |
+| `s6-dns` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要 skaware pkg-config producer override；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | f4a03c008967 | `packages/upstream.nix` |
+| `s6-linux-utils` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要 skaware pkg-config producer override；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | f4a03c008967 | `packages/upstream.nix` |
+| `s6-networking` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要 skaware pkg-config producer override；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | f4a03c008967 | `packages/upstream.nix` |
+| `s6-portable-utils` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要 skaware pkg-config producer override；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | f4a03c008967 | `packages/upstream.nix` |
+| `tesseract` | ⏸️ 停用 aarch64 | 🟡 | stock wrapper 归档后递归调用自身且 tessdata 路径失效；共享 x86_64 包装尚未在 ARM64 验证 | stock 或共享包装能以相对路径找到真实二进制和 tessdata 并完成 OCR 后恢复 | b4fd65b198c5 | `packages/default.nix`, `packages/tesseract/` |
 | `uv` | ⏸️ 停用 aarch64 | 🟡 | stock AWS-LC symbol generator 的 Go 调用不存在的 target GCC | stock 正确选择构建工具并通过完整 UV 构建与 artifact 验证后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `git-lfs` | ⏸️ 停用 aarch64 | 🟡 | man-page generator 继承 cross Go 的外链默认值却缺 native CC；stock ARM 同样使用 cross builder | stock generator 正确区分 host/target，完整 checks/artifact 通过后恢复 | — | `packages/upstream.nix`, `packages/regression/git-lfs/` |
 | `zellij` | ⏸️ 停用 aarch64 | 🟡 | unstable 的默认 GUI terminal 引入不支持 musl-static 的 GL/X11/Wayland；master 已修复，但 ARM stock artifact/运行尚未验证 | stock static target 不引入 GUI 动态依赖且完整 artifact/运行通过后恢复 | — | `packages/upstream.nix` |
