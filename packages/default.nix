@@ -219,6 +219,7 @@ let
 
   x86_64-linux = {
     git = pkgsStatic.callPackage ./git { };
+    nil = pkgsStatic.callPackage ./regression/nil { };
     python311 = mkPython {
       python = pkgsStatic.python311;
       setupLocal = ./pythonPackages/python/311/Setup.local;

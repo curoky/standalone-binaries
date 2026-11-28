@@ -64,6 +64,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `markdownlint-cli2` | 📦 本地 | ❌ | JS 分发绑定 sibling Node runtime | sibling runtime packaging 必须保留 | — | `packages/nodejsPackages/markdownlint-cli2.nix` |
 | `mise` | 🩹 本地 | 🟡 | target-dependent rustup 测试和 FHS 测试需 native tools；helper 从 PATH 查找 | upstream tests 兼容 static-musl target 且不再硬编码 FHS 路径后逐项删 test workaround；保留 PATH portability patch | 2786a2a72088 | `packages/mise/` |
 | `netron` | 📦 本地 | ❌ | wheel 重打包并绑定 sibling/宿主 Python | runtime packaging 必须保留 | — | `packages/pythonPackages/netron.nix` |
+| `nil` | 🩹 formatter 路径 | ✅ | nixpkgs 在编译期嵌入 nixfmt store 路径；清除该变量以恢复上游 PATH 默认值，nixfmt 仍需分别安装 | stock 默认 formatter 不依赖 store 路径，搬迁后的默认与显式配置格式化均通过后删除 | 2786a2a72088 | `packages/regression/nil/`, `packages/default.nix` |
 | `nodejs-slim24` | 🩹 本地 | 🟡 | Ada checks、Node configure/checks 与 bundled Brotli；开发依赖只留在构建期，保留 Node 24 runtime | 逐 patch 验证删除，保留 Node 24 runtime | 2786a2a72088 | `packages/nodejsPackages/nodejs/24.nix` |
 | `nodejs-slim26` | 🩹 本地 | 🟡 | Ada/LIEF/Temporal 与 Node configure/checks 修正；使用 bundled Brotli/simdutf/merve，开发依赖只留在构建期；保留 Node 26 runtime | 逐 patch 删除，满足各平台动态依赖规则 | 2786a2a72088 | `packages/nodejsPackages/nodejs/26.nix` |
 | `nsight-systems` | ⚠️ 预编译 glibc | ⏳ | NVIDIA 只提供 glibc 动态发行物 | 上游提供可用的 musl-static 发行物 | — | `packages/nsight-systems/` |
