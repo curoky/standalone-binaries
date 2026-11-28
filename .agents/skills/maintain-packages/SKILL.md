@@ -26,8 +26,8 @@ nix build .#probe.<system>.unstable.<attr>
 ```
 
 - 能完成构建和运行验证：在 `packages/upstream.nix` 接入，省略默认字段。
-- ARM64 Linux 失败：记录原因并停用该平台；不新增本地修正。需要验证旧 channel 时仍用
-  stock 包，pin 写入 manifest。
+- ARM64 Linux 失败：可复用已有 x86_64 Linux 修正，但不新增 ARM64 专属修正。
+  上游与共享修正均不可用时记录原因并停用该平台；channel pin 写入 manifest。
 - 其他平台失败：保留实际错误，定位编译、测试、链接或运行路径问题，再加最小定制。
 
 优先修正依赖角色和构建参数，其次替换为静态依赖、关闭无法静态构建的可选 feature，

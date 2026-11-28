@@ -288,11 +288,6 @@
       "aarch64-linux"
     ];
   };
-  nil = {
-    platforms = [
-      "aarch64-linux"
-    ];
-  };
   nixfmt = { };
   numactl = {
     platforms = [

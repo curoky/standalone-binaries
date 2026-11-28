@@ -11,7 +11,7 @@
 | 平台 | 静态 package set | 本地包与 build-tool 修正 |
 | --- | --- | --- |
 | `x86_64-linux` | `pkgsCross.musl64.pkgsStatic` | 启用 |
-| `aarch64-linux` | `pkgsCross.aarch64-multiplatform-musl.pkgsStatic` | 禁用 |
+| `aarch64-linux` | `pkgsCross.aarch64-multiplatform-musl.pkgsStatic` | 显式复用 x86_64 修正；不自动应用公共 build-tool 修正 |
 | `aarch64-darwin` | 原生 `pkgsStatic` | 启用 |
 
 Linux target 使用 musl，build tools 可复用 glibc 工具链。
@@ -47,6 +47,7 @@ nix flake check --all-systems --no-build
 
 - 在 `packages/<name>/` 保存定制，通过 `packages/default.nix` 显式接入。
   平台处理明显不同时拆成 `linux.nix` / `darwin.nix`。
+  ARM64 Linux 显式选择与 x86_64 共用的修正，不自动合并其他本地分组。
 - 共享工具链或 runtime 的包可共用目录，不再增加子级 index。
   `packages/regression/<name>/` 收纳有望由 nixpkgs 修复替代的构建或依赖 workaround，
   可包含需要逐项回归的修正；文件头说明可上游的部分。产品 wrapper、资源布局和功能配置

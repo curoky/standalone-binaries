@@ -32,6 +32,16 @@ let
     };
   };
   failures = lib.runTests {
+    testArmLocalSelection = {
+      expr = builtins.attrNames (
+        import ../packages {
+          system = "aarch64-linux";
+          pkgs = { inherit lib; };
+          pkgsStatic = { };
+        }
+      );
+      expected = [ "nil" ];
+    };
     testDisjointSources = {
       expr = merge "x86_64-linux" {
         upstream.a = 1;

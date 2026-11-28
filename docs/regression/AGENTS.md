@@ -6,7 +6,7 @@
 | 范围 | 记录 |
 | --- | --- |
 | x86_64 Linux 本地定制、两个 Linux 平台共用的 manifest 选择 | [linux.md](linux.md) |
-| ARM64 Linux 的平台停用 | [linux-aarch64.md](linux-aarch64.md) |
+| ARM64 Linux 的平台停用与共享修正 | [linux-aarch64.md](linux-aarch64.md) |
 | macOS ARM64 定制 | [darwin.md](darwin.md) |
 
 ## Table fields
@@ -25,7 +25,7 @@
 本表同时追踪构建修正和产品包装。
 
 跨平台定制分别登记。内部依赖也保留记录，验证时构建其消费方；取消独立发布不代表
-修正已删除。ARM64 Linux 不使用其他表中的本地包或 build-tool overlay。
+修正已删除。ARM64 Linux 仅复用 x86_64 已有修正，当前接入范围由其专表记录。
 
 ## Updating records
 

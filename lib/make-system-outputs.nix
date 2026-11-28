@@ -7,7 +7,6 @@
 system:
 let
   isDarwin = lib.hasSuffix "darwin" system;
-  isUpstreamOnly = system == "aarch64-linux";
 
   # Linux uses a musl cross-static set so the target stays fully static while
   # build tools can reuse the native glibc Rust and LLVM toolchains.
@@ -21,10 +20,9 @@ let
         else
           base.pkgsCross.musl64.pkgsStatic;
       rawPkgsStatic = if isDarwin then base.pkgsStatic else rawLinuxStatic;
-      # aarch64-linux is an upstream-only, best-effort platform. Keep its
-      # package set stock instead of carrying local producer overrides.
+      # ARM64 selects shared package fixes explicitly, without the full overlay.
       pkgsStatic =
-        if isUpstreamOnly then
+        if system == "aarch64-linux" then
           rawPkgsStatic
         else
           rawPkgsStatic.extend (
@@ -62,17 +60,9 @@ let
   };
 
   upstreamPackages = makeManifestPackages system (import ../packages/upstream.nix);
-  localPackages =
-    if isUpstreamOnly then
-      { }
-    else
-      import ../packages {
-        inherit
-          system
-          pkgs
-          pkgsStatic
-          ;
-      };
+  localPackages = import ../packages {
+    inherit system pkgs pkgsStatic;
+  };
   sourcePackages = mergePackageSets system {
     upstream = upstreamPackages;
     local = localPackages;
