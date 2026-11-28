@@ -23,7 +23,9 @@
 
 纯构建、依赖和测试修正放 `packages/regression/`；兼有 wrapper、资源、版本或产品
 配置的文件保留完整实现，并在注释中区分删除条件，不为分类拆文件。实际共用的依赖
-按 producer 维护，公共 build tools 在 `packages/static-build-tools.nix` 接线。
+按 producer 维护局部 scope，由消费方显式选择；单包工具修正并入对应包。
+`packages/static-overrides.nix` 只接入公共 Go/Haskell builder 和 Darwin tzdata，
+`packages/static-build-tools.nix` 只维护统一的 Go builder 选择。
 本表同时追踪构建修正和产品包装。
 
 跨平台定制分别登记。内部依赖也保留记录，验证时构建其消费方；取消独立发布不代表

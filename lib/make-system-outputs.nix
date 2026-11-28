@@ -29,7 +29,6 @@ let
             import ../packages/static-overrides.nix {
               inherit (base) lib;
               goBuildPkgs = rawPkgsStatic.buildPackages;
-              nativePkgs = base;
             }
           );
     in
@@ -114,7 +113,12 @@ in
       all-fast = mkAll "all-standalone-tools-fast" (name: !isSlowLLVM name);
     };
   };
-  checks.package-selection = import ./package-selection-tests.nix { inherit lib pkgs; };
+  checks = {
+    package-selection = import ./package-selection-tests.nix { inherit lib pkgs; };
+  }
+  // lib.optionalAttrs (system != "aarch64-linux") {
+    package-scopes = import ./package-scope-tests.nix { inherit lib pkgs pkgsStatic; };
+  };
   tarballs = tarballPackages;
   gcRoots = lib.unique (
     lib.concatMap (

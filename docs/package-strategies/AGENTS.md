@@ -16,7 +16,10 @@
 
 Linux target 使用 musl，build tools 可复用 glibc 工具链。
 正式包递归检查 native input 的 host platform 是否等于 consumer 的 build platform。
-公共修正由 [`packages/static-overrides.nix`](../../packages/static-overrides.nix) 汇总；
+[`packages/static-overrides.nix`](../../packages/static-overrides.nix) 只接入公共 Go/Haskell
+builder 和 Darwin tzdata 修正；Graphite2、AWS-LC 和 Skaware 在各 producer 文件维护
+局部 scope，由 [`packages/default.nix`](../../packages/default.nix) 显式选择消费方。
+单包工具修正直接并入该包的本地实现。
 `lib/make-system-outputs.nix` 负责构建环境与输出组装，不维护具体包修正。
 构建期工具选择和局部 overlay 见 [Build tools](build-tools.md)。
 
@@ -40,6 +43,7 @@ derivation 或硬编码 store path。`intermediates.<system>.<name>` 可直接�
 
 ```bash
 nix build .#checks.x86_64-linux.package-selection
+nix build .#checks.x86_64-linux.package-scopes
 nix flake check --all-systems --no-build
 ```
 
@@ -81,7 +85,7 @@ nix build .#probe.<system>.<channel>.<attr>
 ```
 
 Probe 从锁定 channel 的 raw `pkgsStatic` 取顶层 attr，走完整 artifact 流程；绕过
-manifest、本地包、`static-build-tools.nix` 和 native-input 检查。
+manifest、本地包、`static-overrides.nix` 和 native-input 检查。
 因此 probe 成功后仍要验证正式输出；probe 失败也可能是正式 build-tool 修正已解决的问题。
 它仍执行 artifact 公共修正，不能据此证明公共修正可删除。
 

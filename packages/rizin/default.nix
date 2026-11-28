@@ -3,7 +3,8 @@
 # Why local:
 #   Rizin asks Meson for a build-machine C compiler but its nixpkgs
 #   derivation does not provide one for the musl cross build. Add only that
-#   build-for-build compiler in static-build-tools.nix.
+#   build-for-build compiler, plus native Python/Perl for its generators whose
+#   dependency selection loses splice metadata.
 #
 #   Its native build-time utility needs pcre2 and softfloat wrap subprojects,
 #   but Meson cannot download them in the sandbox. Populate the native wrap
@@ -24,6 +25,7 @@
   binutils,
   binutils-unwrapped,
   buildPackages,
+  nativePkgs,
   rizin,
   symlinkJoin,
 }:
@@ -37,28 +39,33 @@ let
     export RZ_X86_AS="''${RZ_X86_AS-$root/libexec/rizin/as}"
     exec "$root/bin/_$name" "$@"
   '';
-  portableRizin = rizin.overrideAttrs (old: {
-    patches = builtins.filter (
-      patch: !(lib.hasSuffix "librz-wrapper-support.patch" (toString patch))
-    ) old.patches;
-    mesonFlags = (old.mesonFlags or [ ]) ++ [
-      "--bindir=bin"
-      "--libdir=lib"
-      "--includedir=include"
-    ];
-    postPatch = (old.postPatch or "") + ''
-      substituteInPlace librz/arch/p/asm/asm_x86_as.c librz/arch/p/asm/asm_ppc_as.c \
-        --replace-fail '"${binutils}/bin/as"' '"as"'
-      substituteInPlace subprojects/libdemangle/meson.build \
-        --replace-fail 'libdemangle = both_libraries(' 'libdemangle = library(' \
-        --replace-fail 'libdemangle.get_static_lib()' 'libdemangle' \
-        --replace-fail 'libdemangle.get_shared_lib()' 'libdemangle'
-      cp -r subprojects/pcre2-10.47 subprojects/pcre2_cross_native
-      cp subprojects/packagefiles/pcre2_cross_native/meson.build \
-        subprojects/pcre2_cross_native/meson.build
-      cp -r subprojects/softfloat subprojects/softfloat_cross_native
-    '';
-  });
+  portableRizin =
+    (rizin.override {
+      inherit (nativePkgs) perl python3;
+    }).overrideAttrs
+      (old: {
+        depsBuildBuild = (old.depsBuildBuild or [ ]) ++ [ nativePkgs.stdenv.cc ];
+        patches = builtins.filter (
+          patch: !(lib.hasSuffix "librz-wrapper-support.patch" (toString patch))
+        ) old.patches;
+        mesonFlags = (old.mesonFlags or [ ]) ++ [
+          "--bindir=bin"
+          "--libdir=lib"
+          "--includedir=include"
+        ];
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace librz/arch/p/asm/asm_x86_as.c librz/arch/p/asm/asm_ppc_as.c \
+            --replace-fail '"${binutils}/bin/as"' '"as"'
+          substituteInPlace subprojects/libdemangle/meson.build \
+            --replace-fail 'libdemangle = both_libraries(' 'libdemangle = library(' \
+            --replace-fail 'libdemangle.get_static_lib()' 'libdemangle' \
+            --replace-fail 'libdemangle.get_shared_lib()' 'libdemangle'
+          cp -r subprojects/pcre2-10.47 subprojects/pcre2_cross_native
+          cp subprojects/packagefiles/pcre2_cross_native/meson.build \
+            subprojects/pcre2_cross_native/meson.build
+          cp -r subprojects/softfloat subprojects/softfloat_cross_native
+        '';
+      });
 in
 symlinkJoin {
   name = "rizin-portable-${rizin.version}";

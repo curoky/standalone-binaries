@@ -13,6 +13,15 @@ let
   gpgme = pkgsStatic.callPackage ./regression/gpgme { };
   aardvark-dns = pkgsStatic.callPackage ./regression/aardvark-dns { };
   nil = pkgsStatic.callPackage ./regression/nil { };
+  pkgsWithGraphite2 = import ./regression/graphite2 {
+    inherit pkgsStatic;
+    nativePkgs = pkgs;
+  };
+  pkgsWithAwsLc = import ./regression/aws-lc {
+    inherit pkgsStatic;
+    nativePkgs = pkgs;
+  };
+  skawarePackages = pkgsStatic.callPackage ./regression/skaware-build-tools { nativePkgs = pkgs; };
 
   common = {
     # Resource bundles.
@@ -37,6 +46,9 @@ let
     vim = pkgsStatic.callPackage ./vim { };
     zsh = pkgsStatic.callPackage ./zsh { };
 
+    # Rust producer selections.
+    uv = pkgsWithAwsLc.uv;
+
     # Sibling-runtime wrappers.
     git-filter-repo = pkgs.callPackage ./pythonPackages/git-filter-repo.nix { };
     netron = pkgs.callPackage ./pythonPackages/netron.nix { };
@@ -52,31 +64,35 @@ let
     busybox = pkgsStatic.callPackage ./busybox { };
     cmake_3_27_9 = pkgsStatic.callPackage ./cmake/3_27_9 { };
     cmake_4_1_2 = pkgsStatic.callPackage ./cmake/4_1_2 { };
-    ffmpeg = pkgsStatic.callPackage ./regression/ffmpeg/linux.nix { };
+    ffmpeg = pkgsWithGraphite2.callPackage ./regression/ffmpeg/linux.nix { };
     graphviz = pkgsStatic.callPackage ./graphviz { };
     gnutar = pkgsStatic.callPackage ./regression/gnutar { };
     go = pkgsStatic.callPackage ./go { go = pkgsStatic.go_latest; };
     gh = pkgsStatic.callPackage ./regression/gh { tzdata = pkgs.tzdata; };
+    git-lfs = pkgsStatic.callPackage ./regression/git-lfs { nativeGo = pkgs.go; };
     gocryptfs = pkgsStatic.callPackage ./regression/gocryptfs { };
-    imagemagick = pkgsStatic.callPackage ./imagemagick/linux.nix { };
+    imagemagick = pkgsWithGraphite2.callPackage ./imagemagick/linux.nix { };
     gdu = pkgsStatic.callPackage ./regression/gdu { };
     openssl = pkgsStatic.callPackage ./openssl { inherit (pkgs) symlinkJoin; };
     openssh_gssapi = pkgsStatic.callPackage ./openssh_gssapi { };
-    poppler = pkgsStatic.callPackage ./poppler { };
+    poppler = pkgsWithGraphite2.callPackage ./poppler { };
     pkgconf = pkgsStatic.callPackage ./pkgconf { };
     postgresql = pkgsStatic.callPackage ./postgresql { };
     protobuf_3_9_2 = pkgsStatic.callPackage ./protobuf/3_9_2 { };
     radare2 = pkgsStatic.callPackage ./radare2 { };
-    rizin = pkgsStatic.callPackage ./rizin { inherit (pkgs) symlinkJoin; };
+    rizin = pkgsStatic.callPackage ./rizin {
+      inherit (pkgs) symlinkJoin;
+      nativePkgs = pkgs;
+    };
     sudo = pkgsStatic.callPackage ./regression/sudo { };
-    tesseract = pkgsStatic.callPackage ./tesseract { };
+    tesseract = pkgsWithGraphite2.callPackage ./tesseract { };
     wget = pkgsStatic.callPackage ./wget/linux.nix { };
 
     # Rust.
     atuin = pkgsStatic.callPackage ./regression/atuin { nativePkgs = pkgs; };
-    codex = pkgsStatic.callPackage ./codex { };
-    mise = pkgsStatic.callPackage ./mise { };
-    pnpm = pkgsStatic.callPackage ./regression/pnpm/linux.nix { };
+    codex = pkgsWithAwsLc.callPackage ./codex { };
+    mise = pkgsWithAwsLc.callPackage ./mise { };
+    pnpm = pkgsWithAwsLc.callPackage ./regression/pnpm/linux.nix { };
 
     # Perl.
     perl = pkgsStatic.callPackage ./perlPackages/perl/linux.nix { };
@@ -139,16 +155,25 @@ let
     dool = pkgs.callPackage ./pythonPackages/dool.nix { };
 
     # s6 stack.
-    execline = pkgsStatic.callPackage ./s6Packages/execline.nix { };
+    execline = pkgsStatic.callPackage ./s6Packages/execline.nix {
+      execline = skawarePackages.execline;
+    };
     s6 = pkgsStatic.callPackage ./s6Packages/s6.nix {
       inherit execline;
+      s6 = skawarePackages.s6;
     };
     s6-linux-init = pkgsStatic.callPackage ./s6Packages/s6-linux-init.nix {
       inherit s6 execline;
+      s6-linux-init = skawarePackages.s6-linux-init;
     };
     s6-rc = pkgsStatic.callPackage ./s6Packages/s6-rc.nix {
       inherit s6 execline;
+      s6-rc = skawarePackages.s6-rc;
     };
+    s6-dns = lib.getOutput "bin" skawarePackages.s6-dns;
+    s6-linux-utils = lib.getOutput "bin" skawarePackages.s6-linux-utils;
+    s6-networking = lib.getOutput "bin" skawarePackages.s6-networking;
+    s6-portable-utils = lib.getOutput "bin" skawarePackages.s6-portable-utils;
 
     # Podman / container stack.
     buildah = pkgsStatic.callPackage ./regression/buildah { };
@@ -192,20 +217,24 @@ let
   darwin = {
     # Partial-static C packages.
     ffmpeg = pkgsStatic.callPackage ./ffmpeg/darwin.nix { };
-    imagemagick = pkgsStatic.callPackage ./imagemagick/darwin.nix { };
+    imagemagick = pkgsWithGraphite2.callPackage ./imagemagick/darwin.nix { };
     krb5 = pkgsStatic.callPackage ./regression/krb5/darwin.nix { };
-    poppler = pkgsStatic.callPackage ./poppler { };
+    poppler = pkgsWithGraphite2.callPackage ./poppler { };
     postgresql = pkgsStatic.callPackage ./postgresql/darwin.nix { };
     pkgconf = pkgsStatic.callPackage ./pkgconf { };
     rsync = pkgsStatic.callPackage ./rsync/darwin.nix {
       inherit (pkgs) libiconv;
+      nativePkgs = pkgs;
     };
-    smartmontools = pkgsStatic.callPackage ./smartmontools/darwin.nix { };
+    smartmontools = pkgsStatic.callPackage ./smartmontools/darwin.nix { nativePkgs = pkgs; };
     tesseract = pkgsStatic.callPackage ./tesseract/darwin.nix {
       darwinLibiconv = pkgsStatic.darwin.libiconv.dev;
       nmedit = "${pkgs.cctools}/bin/nmedit";
     };
-    wget = pkgsStatic.callPackage ./wget/darwin-static.nix { };
+    wget = pkgsStatic.callPackage ./wget/darwin-static.nix { nativePkgs = pkgs; };
+
+    # Rust producer selections.
+    pnpm = pkgsWithAwsLc.pnpm;
 
     # Perl.
     perl = pkgs.callPackage ./perlPackages/perl/darwin.nix {

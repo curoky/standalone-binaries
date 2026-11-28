@@ -1,17 +1,22 @@
 # Darwin Smartmontools 的 CLI/config profile；不安装外部 drive DB。
-# native autoreconf/hostname 由 static-build-tools 注入，产品 profile 独立保留。
+# autoreconf/hostname 需要 build-platform 工具，避免构建 broken static Perl。
+# 上游正确选择 native tools 后删除工具修正；产品 profile 独立保留。
 {
   smartmontools,
+  nativePkgs,
 }:
 
-smartmontools.overrideAttrs (old: {
-  configureFlags = (old.configureFlags or [ ]) ++ [
-    "--sysconfdir=/etc"
-    "--with-drivedbdir=no"
-  ];
+(smartmontools.override {
+  inherit (nativePkgs) autoreconfHook hostname;
+}).overrideAttrs
+  (old: {
+    configureFlags = (old.configureFlags or [ ]) ++ [
+      "--sysconfdir=/etc"
+      "--with-drivedbdir=no"
+    ];
 
-  installFlags = (old.installFlags or [ ]) ++ [
-    "sysconfdir=$(out)/etc"
-    "smartdscriptdir=$(out)/etc"
-  ];
-})
+    installFlags = (old.installFlags or [ ]) ++ [
+      "sysconfdir=$(out)/etc"
+      "smartdscriptdir=$(out)/etc"
+    ];
+  })

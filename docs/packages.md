@@ -9,7 +9,8 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 - 📌：选择非默认 nixpkgs channel。
 - —：未接入该平台。
 
-共用 build-tool 和 artifact 处理不逐包标记。同级 runtime 需要分别安装，见
+通用 builder 和 artifact 处理不逐包标记；包专属 producer scope 按消费方标记。
+同级 runtime 需要分别安装，见
 [安装说明](../cmd/binman/USAGE.md)。`nsight-systems` 使用宿主 glibc；Darwin Rclone
 有已知资源路径缺口，详见[产物边界](package-strategies/special-cases.md)。
 `biome` 的普通 format/lint/check 和 daemon 不需要 Node.js 或 Git；`--changed` / `--staged`
@@ -76,7 +77,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `git-absorb` | ✅ | — | ✅ |
 | `git-extras` | ✅ | ✅ | ✅ |
 | `git-filter-repo` | 🩹 | — | 🩹 |
-| `git-lfs` | ✅ | — | ✅ |
+| `git-lfs` | 🩹 | — | ✅ |
 | `glab` | ✅ | ✅ | ✅ |
 | `gnugrep` | ✅ | ✅ | ✅ |
 | `gnumake` | ✅ | ✅ | ✅ |
@@ -134,7 +135,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `patchelf` | ✅ 📌 | — | ✅ |
 | `perl` | 🩹 | — | 🩹 |
 | `pkgconf` | 🩹 | — | 🩹 |
-| `pnpm` | 🩹 | — | ✅ |
+| `pnpm` | 🩹 | — | 🩹 |
 | `poppler` | 🩹 | — | 🩹 |
 | `postgresql` | 🩹 | — | 🩹 |
 | `procs` | ✅ | ✅ | ✅ |
@@ -164,7 +165,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `tzdata` | ✅ | ✅ | 🩹 |
 | `unzip` | ✅ | ✅ | ✅ |
 | `util-linux` | ✅ | ✅ | ✅ |
-| `uv` | ✅ | — | ✅ |
+| `uv` | 🩹 | — | 🩹 |
 | `vim` | 🩹 | — | 🩹 |
 | `vim-plugins` | 🩹 | — | 🩹 |
 | `watchexec` | ✅ | ✅ | ✅ |
@@ -246,11 +247,11 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `python315` | 🩹 | — |
 | `qemu-user` | ✅ | ✅ |
 | `s6` | 🩹 | — |
-| `s6-dns` | ✅ | — |
+| `s6-dns` | 🩹 | — |
 | `s6-linux-init` | 🩹 | — |
-| `s6-linux-utils` | ✅ | — |
-| `s6-networking` | ✅ | — |
-| `s6-portable-utils` | ✅ | — |
+| `s6-linux-utils` | 🩹 | — |
+| `s6-networking` | 🩹 | — |
+| `s6-portable-utils` | 🩹 | — |
 | `s6-rc` | 🩹 | — |
 | `shadow` | ✅ | — |
 | `strace` | ✅ | ✅ |
