@@ -7,7 +7,9 @@ Linux 默认使用静态 package set。macOS 可选 native CGO，只要最终动
 
 x86_64 Linux 的默认及版本化 `buildGoModule` 使用 build-platform Go，只删除 nixpkgs
 注入 `tzdata`、`mailcap`、`iana-etc` 路径的三个 compiler patch，其余保持上游行为。
-实现见 [`static-build-tools.nix`](../../packages/static-build-tools.nix)。
+Builder 接线见 [`static-build-tools.nix`](../../packages/static-build-tools.nix)，
+compiler 修正由 [`go-build-tool`](../../packages/regression/go-build-tool/default.nix) 统一实现，
+供 builder 与[中间缓存选择](../../packages/intermediates.nix)共用。
 ARM64 Linux 和 probe 使用 raw package set。
 
 ## Go SDK
