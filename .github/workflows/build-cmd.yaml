@@ -1,0 +1,64 @@
+name: build cmd
+
+on:
+  push:
+    paths:
+      - '.github/workflows/build-cmd.yaml'
+      - '.github/actions/**'
+      - 'cmd/**'
+      - 'go.mod'
+      - 'go.sum'
+  workflow_dispatch:
+
+concurrency:
+  group: cmd-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tag: linux-x86_64, runner: ubuntu-latest }
+          - { tag: linux-arm64, runner: ubuntu-24.04-arm }
+          - { tag: darwin-arm64, runner: macos-26 }
+    env:
+      CGO_ENABLED: '0'
+      ARTIFACT_SUFFIX: ${{ matrix.tag }}
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - name: Test Go components
+        run: |
+          go vet ./cmd/...
+          go test ./cmd/...
+      - name: Build and archive tools
+        run: |
+          for tool in binman:bm nixcache:nixcache; do
+            IFS=: read -r package binary <<<"$tool"
+            mkdir -p "$RUNNER_TEMP/tools/$package/bin"
+            go build -trimpath -ldflags="-s -w" \
+              -o "$RUNNER_TEMP/tools/$package/bin/$binary" "./cmd/$package"
+            tar -czf "$RUNNER_TEMP/${package}.${ARTIFACT_SUFFIX}.tar.gz" \
+              -C "$RUNNER_TEMP/tools" "$package"
+          done
+      - uses: oras-project/setup-oras@v2
+      - name: Log in to GHCR
+        run: printf '%s' "$GITHUB_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish tools
+        working-directory: ${{ runner.temp }}
+        run: |
+          for package in binman nixcache; do
+            oras push "ghcr.io/curoky/standalone-binaries:${package}-${ARTIFACT_SUFFIX}" \
+              "${package}.${ARTIFACT_SUFFIX}.tar.gz:application/vnd.oci.image.layer.v1.tar+gzip"
+          done
