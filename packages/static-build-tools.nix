@@ -25,17 +25,7 @@ let
   useNativeBuildTools = name: tools: {
     "${name}" = prev.${name}.override tools;
   };
-  withoutNixDataPathPatches =
-    go:
-    go.overrideAttrs (oldAttrs: {
-      patches = builtins.filter (
-        patch:
-        let
-          name = builtins.baseNameOf (toString patch);
-        in
-        !(lib.hasInfix "-iana-etc-" name || lib.hasInfix "-mailcap-" name || lib.hasInfix "-tzdata-" name)
-      ) oldAttrs.patches;
-    });
+  withoutNixDataPathPatches = go: import ./regression/go-build-tool { inherit lib go; };
   usePortableGoBuilder =
     builder: compiler:
     lib.optionalAttrs (builtins.hasAttr builder prev && builtins.hasAttr compiler goBuildPkgs) {

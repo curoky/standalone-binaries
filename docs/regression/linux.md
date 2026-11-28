@@ -23,7 +23,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `build-tool-splicing` | 🩹 公共 package-set patch | ✅ | Graphite2/Rizin 的 build-only Python 和 Rizin 的 build-only Perl/CC 使用 native package set；门禁错误平台的 native inputs | 各 upstream producer 正确选择 native build tool 后逐项删除 override；门禁保留 | — | `packages/static-build-tools.nix`, `lib/validate-native-build-inputs.nix` |
 | `gdu` | 🩹 本地 | ✅ | 输出错误测试改用确定失败路径；顶层分析器改用 sync.WaitGroup 修复提前结束统计；保留全部 checks | stock 错误路径测试不依赖根目录权限、目录统计无完成竞态且完整 artifact 通过后逐项删除 | — | `packages/regression/gdu/` |
 | `git-lfs` | 🩹 公共 producer override | ✅ | preBuild 与 goModules 的 man-page generator 需 native Go/CGO=0；target 保持上游链接与 checks | stock generator 正确区分 host/target Go 配置后删除 | — | `packages/regression/git-lfs/`, `packages/static-build-tools.nix`, `packages/upstream.nix` |
-| `go-build-tool` | 🩹 公共 package-set patch | ✅ | 默认及版本化 `buildGoModule` 的 native Go 移除三个资源路径 patch；未移除时 Age 最终二进制仍嵌入失效的 tzdata/IANA store 路径 | stock native Go 不再向 consumer 嵌入 store 资源路径 | 2786a2a72088 | `packages/static-build-tools.nix` |
+| `go-build-tool` | 🩹 公共 package-set patch | ✅ | 默认及版本化 `buildGoModule` 的 native Go 移除三个资源路径 patch；未移除时 Age 最终二进制仍嵌入失效的 tzdata/IANA store 路径 | stock native Go 不再向 consumer 嵌入 store 资源路径 | 2786a2a72088 | `packages/regression/go-build-tool/`, `packages/static-build-tools.nix` |
 | `busybox` | 🩹 + 📦 本地 | 🟡 | udhcpc 与配套脚本改为 sibling 相对定位 | 上游支持可搬运资源定位后删 patch；保留脚本 packaging | 2786a2a72088 | `packages/busybox/` |
 | `clang-tools-18` | 📦 本地 | ❌ | 固定 LLVM 18，只提取瘦身 `clang-format-18` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
 | `clang-tools-19` | 📦 本地 | ❌ | 固定 LLVM 19，只提取瘦身 `clang-format-19` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
