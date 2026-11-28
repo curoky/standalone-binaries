@@ -17,6 +17,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 `gnupg` 使用上游 `gnupgMinimal`，仅附带 `gpg`，不附带 `gpg-agent`、`pinentry` 或
 `dirmngr`；可独立执行公钥导入、加密和验签，不提供自包含的私钥签名与解密能力。
 `nil` 的两个 Linux 版本默认从 `PATH` 查找另行安装的 `nixfmt`，无需额外 LSP formatter 配置。
+`yq` 是 mikefarah/yq 的 Go 版，对应 nixpkgs `yq-go`，不是 Python/jq wrapper 版。
 
 ## Cross-platform
 
@@ -171,6 +172,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `xxd` | ✅ | ✅ | ✅ |
 | `xz` | ✅ | ✅ | ✅ |
 | `yazi` | ✅ | ✅ | ✅ |
+| `yq` | ✅ | ✅ | ✅ |
 | `zellij` | ✅ 📌 | — | — |
 | `zip` | ✅ | ✅ | ✅ |
 | `zsh` | 🩹 | — | 🩹 |
