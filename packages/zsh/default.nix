@@ -1,9 +1,12 @@
 # Zsh — static modules with relocatable runtime data.
 #
 # Why local:
-# 1. Stock static Zsh leaves system, regex and mathfunc as loadable modules.
-#    A static executable cannot load them, so `zmodload` fails; mark all three
-#    `link=either` so they are built into the executable.
+# 1. Stock static Zsh leaves useful optional modules as loadable modules.
+#    A static executable cannot load them, so `zmodload` fails. Mark the
+#    selected modules `link=either` to embed system helpers, regular
+#    expressions, math functions, PTYs, file access, FD waiting and profiling.
+#    These support common plugins and scripts, including zsh-autosuggestions'
+#    completion strategy, Oh My Zsh's dotenv and RE_MATCH_PCRE.
 # 2. Nixpkgs configures the global zshenv under the immutable output. Point it
 #    at `/etc/zsh/zshenv`, the host-controlled system configuration path.
 # 3. Shell functions live inside the moved package. The wrapper derives FPATH
@@ -41,9 +44,9 @@ zsh.overrideAttrs (oldAttrs: rec {
   postPatch =
     (oldAttrs.postPatch or "")
     + ''
-      echo "link=either" >> Src/Modules/system.mdd
-      echo "link=either" >> Src/Modules/regex.mdd
-      echo "link=either" >> Src/Modules/mathfunc.mdd
+      for module in system regex mathfunc zpty stat pcre mapfile zselect zprof; do
+        echo "link=either" >> "Src/Modules/$module.mdd"
+      done
     ''
     + lib.optionalString stdenv.hostPlatform.isDarwin ''
       substituteInPlace Src/zsh.mdd \

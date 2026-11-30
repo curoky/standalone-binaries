@@ -67,6 +67,6 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `vim-plugins` | 📦 本地 | ❌ | 聚合固定 Vim plugins | plugin bundle 是产品 | — | `packages/vim-plugins/` |
 | `wget` | 🩹 + 📦 本地 | 🟡 | native Perl build tool override + CA wrapper | upstream 正确选择 native Perl 后删工具 override；保留 CA packaging | — | `packages/wget/` |
 | `x265` (imagemagick/ffmpeg 内部) | 🩹 内部依赖 | ✅ | stock `pkgsStatic.x265` 构建静态库后在 `postInstall` 主动删除全部 `.a`，libheif 因此只能启用 HEIC 解码；共享 producer 按消费方保留 8-bit 或 10/12-bit archives | stock static x265 保留 library，且 ImageMagick HEIC roundtrip/FFmpeg artifact 验证通过后删除 override | 7fd4004d0511 | `packages/regression/x265/` |
-| `zsh` | 🩹 + 📦 本地 | 🟡 | 静态 module patches + FPATH wrapper + 相对 module path/zshenv packaging | 逐项删编译 patch，保留 relocation packaging | — | `packages/zsh/` |
+| `zsh` | 🩹 + 📦 本地 | 🟡 | 常用 optional modules 的共享 patches + FPATH wrapper + 相对 module path/zshenv packaging | 逐项删编译 patch，验证所选 modules 功能并保留 relocation packaging | — | `packages/zsh/` |
 | `zsh-plugins` | 📦 本地 | ❌ | 聚合 oh-my-zsh、plugins，并预生成 atuin/starship plugin | plugin bundle 与预生成 shell integration 是产品 | — | `packages/zsh-plugins/` |
 | `lame` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | decoder archive 遗漏 mpg123 私有依赖；保留 encoder | stock static decoder 链接及 FFmpeg artifact 通过后恢复 | — | `packages/regression/lame/` |
