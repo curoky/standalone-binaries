@@ -111,7 +111,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `vim-plugins` | 📦 本地 | ❌ | 聚合固定 Vim plugins | plugin bundle 是产品 | — | `packages/vim-plugins/` |
 | `wget` | 🩹 + 📦 本地 | 🟡 | `doCheck=false`（fuzzer segfault）+ CA wrapper packaging | 恢复 checks/build tool 后保留 CA packaging | 2786a2a72088 | `packages/wget/` |
 | `zellij` | 📌 `master` | ✅ | unstable 尚未包含 nixpkgs#592781 的 static GUI 修复；临时选择 stock master，保留 multiplexing 与 web server | unstable 包含修复且 x86_64 完整 artifact、搬迁运行通过后去 pin | — | `packages/upstream.nix` |
-| `zsh` | 🩹 + 📦 本地 | 🟡 | 三个 `link=either` module + FPATH wrapper/zshenv packaging | 上游默认内建三 module 后删 patch，保留 packaging | 2786a2a72088 | `packages/zsh/` |
+| `zsh` | 🩹 + 📦 本地 | 🟡 | 常用 optional modules 改为 `link=either`，支持 PTY、文件访问、PCRE、FD 等待与 profiling；FPATH wrapper/zshenv packaging | 上游静态包提供所选 modules 并通过功能验证后删 patch，保留 packaging | 2786a2a72088 | `packages/zsh/` |
 | `zsh-plugins` | 📦 本地 | ❌ | 聚合 oh-my-zsh、plugins，并预生成 atuin/starship plugin | plugin bundle 与预生成 shell integration 是产品 | — | `packages/zsh-plugins/` |
 | `gd` (graphviz 内部) | 🩹 内部依赖 | ✅ | 关闭无法静态构建的 Xorg/image/fontconfig features | stock 对应 static features 构建和链接通过后逐项恢复 | — | `packages/graphviz/` |
 | `lame` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | decoder 向 archive 添加未声明的 mpg123 依赖；保留 MP3 encoder | stock decoder 正确声明 static 依赖且 FFmpeg artifact 通过后恢复 | — | `packages/regression/lame/` |
