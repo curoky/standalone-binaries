@@ -40,7 +40,10 @@ let
           pkgsStatic = { };
         }
       );
-      expected = [ "nil" ];
+      expected = [
+        "nil"
+        "rsync"
+      ];
     };
     testDisjointSources = {
       expr = merge "x86_64-linux" {

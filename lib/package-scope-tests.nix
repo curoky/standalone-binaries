@@ -8,10 +8,6 @@ let
     inherit pkgsStatic;
     nativePkgs = pkgs;
   };
-  awsLcPkgs = import ../packages/regression/aws-lc {
-    inherit pkgsStatic;
-    nativePkgs = pkgs;
-  };
   skaware = pkgsStatic.callPackage ../packages/regression/skaware-build-tools { nativePkgs = pkgs; };
   hasInput = expected: inputs: builtins.any (input: input.drvPath == expected.drvPath) inputs;
   failures = lib.runTests {
@@ -25,18 +21,16 @@ let
       );
       expected = true;
     };
-    testAwsLcPureGoTools = {
-      expr = awsLcPkgs.aws-lc.env.CGO_ENABLED;
-      expected = "0";
+    testAwsLcBuildPlatformGo = {
+      expr = hasInput pkgs.go pkgsStatic.aws-lc.depsBuildBuild;
+      expected = true;
     };
-    testAwsLcSymbolLibraryUsesScope = {
-      expr = (awsLcPkgs.aws-lc.override { symbolPrefix = null; }).env.CGO_ENABLED;
-      expected = "0";
+    testAwsLcUnprefixedBuildPlatformGo = {
+      expr = hasInput pkgs.go (pkgsStatic.aws-lc.override { symbolPrefix = null; }).depsBuildBuild;
+      expected = true;
     };
-    testNativeProducersUnchanged = {
-      expr =
-        graphitePkgs.buildPackages.graphite2.drvPath == pkgsStatic.buildPackages.graphite2.drvPath
-        && awsLcPkgs.buildPackages.aws-lc.drvPath == pkgsStatic.buildPackages.aws-lc.drvPath;
+    testGraphiteScopeLeavesNativeProducerUnchanged = {
+      expr = graphitePkgs.buildPackages.graphite2.drvPath == pkgsStatic.buildPackages.graphite2.drvPath;
       expected = true;
     };
     testSkawareToolsUseNativePkgConfig = {

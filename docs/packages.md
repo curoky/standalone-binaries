@@ -138,7 +138,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `patchelf` | ✅ 📌 | — | ✅ |
 | `perl` | 🩹 | — | 🩹 |
 | `pkgconf` | 🩹 | — | 🩹 |
-| `pnpm` | 🩹 | — | 🩹 |
+| `pnpm` | 🩹 | — | ✅ |
 | `poppler` | 🩹 | — | 🩹 |
 | `postgresql` | 🩹 | — | 🩹 |
 | `procs` | ✅ | ✅ | ✅ |
@@ -149,7 +149,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `rime-plugins` | 🩹 | — | 🩹 |
 | `ripgrep` | ✅ | — | ✅ |
 | `rizin` | 🩹 | — | — |
-| `rsync` | ✅ | ✅ | 🩹 |
+| `rsync` | 🩹 | 🩹 | 🩹 |
 | `ruff` | ✅ | ✅ | ✅ |
 | `scc` | ✅ | ✅ | ✅ |
 | `shellcheck` | ✅ | ✅ | ✅ |
@@ -168,7 +168,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `tzdata` | ✅ | ✅ | 🩹 |
 | `unzip` | ✅ | ✅ | ✅ |
 | `util-linux` | ✅ | ✅ | ✅ |
-| `uv` | 🩹 | — | 🩹 |
+| `uv` | ✅ | ✅ | ✅ |
 | `vim` | 🩹 | — | 🩹 |
 | `vim-plugins` | 🩹 | — | 🩹 |
 | `watchexec` | ✅ | ✅ | ✅ |
@@ -177,7 +177,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `xz` | ✅ | ✅ | ✅ |
 | `yazi` | ✅ | ✅ | ✅ |
 | `yq` | ✅ | ✅ | ✅ |
-| `zellij` | ✅ 📌 | — | — |
+| `zellij` | ✅ | ✅ | — |
 | `zip` | ✅ | ✅ | ✅ |
 | `zsh` | 🩹 | — | 🩹 |
 | `zsh-plugins` | 🩹 | — | 🩹 |

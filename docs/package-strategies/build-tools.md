@@ -11,7 +11,7 @@ nixpkgs 通过 splicing 选择依赖平台；组合 derivation、内部 scope �
 
 [static-build-tools.nix](../../packages/static-build-tools.nix) 只统一选择 Linux static
 Go builder 的可搬运 compiler，不维护包专属工具选择。
-单个导出包的 native tools 在对应包文件注入；Graphite2、AWS-LC 和 Skaware 的共享
+单个导出包的 native tools 在对应包文件注入；Graphite2 和 Skaware 的共享
 producer 修正在 `packages/regression/` 维护局部 scope，由消费方在
 `packages/default.nix` 显式选择，覆盖传递依赖和 producer 自引用，不扩散到整个
 package set。[static-overrides.nix](../../packages/static-overrides.nix) 只接入公共
@@ -39,8 +39,8 @@ if pkg.stdenv.hostPlatform.isStatic then pkg.overrideAttrs overrides else pkg
 通过门禁，并用 `nix build .#<name> --dry-run` 检查意外的 LLVM/rustc/CMake 重编。
 最后实际构建目标并检查产物；dry-run 只用于检查构建计划。
 
-`checks.<system>.package-scopes` 检查 Graphite2 的传递依赖、AWS-LC 的纯 Go 工具和
-native producer 隔离，以及整个 Skaware 工具组的 native pkg-config。
+`checks.<system>.package-scopes` 检查 Graphite2 的传递依赖和 native producer 隔离、
+上游 AWS-LC 的 build-platform Go，以及整个 Skaware 工具组的 native pkg-config。
 Skaware scope 必须把 `skawarePackages` 绑定到自身，避免包内 builder 引用返回外层 scope。
 
 运行期解释器、PostgreSQL 的 target compiler 和 Rizin 的 target assembler 都有明确用途，

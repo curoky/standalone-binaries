@@ -25,13 +25,18 @@
 #     side archives that are not installed. Keep a self-contained 8-bit archive.
 # 11. libbluray and FFmpeg both export `dec_init`; the duplicate global symbol
 #     makes the fully static ffmpeg executable impossible to link.
+# 12. Build only the Rubber Band library: Vamp requires a shared SDK. Use
+#     header-only Boost.Test so checks don't require a shared Boost library
+#     or a musl signal stack that may be smaller than the kernel minimum.
 #
 # Restore each feature independently when its complete dependency chain builds
 # as musl-static and the resulting artifact has no Nix store references.
 {
   ffmpeg-headless,
   callPackage,
+  lib,
   libssh,
+  rubberband,
   soxr,
   svt-av1,
 }:
@@ -45,6 +50,34 @@ ffmpeg-headless.override {
         "Requires.private: libcrypto zlib libsodium"
     '';
   });
+  rubberband =
+    (rubberband.override {
+      enableJri = false;
+      ladspa-header = null;
+      libsndfile = null;
+      lv2 = null;
+      vamp-plugin-sdk = null;
+    }).overrideAttrs
+      (old: {
+        mesonFlags =
+          let
+            extras = [
+              "ladspa"
+              "lv2"
+              "vamp"
+              "cmdline"
+            ];
+          in
+          lib.subtractLists (map (feature: lib.mesonEnable feature true) extras) old.mesonFlags
+          ++ map (feature: lib.mesonEnable feature false) extras;
+        postPatch = (old.postPatch or "") + ''
+          sed -i '/^#define BOOST_TEST_DYN_LINK$/d' src/test/*.cpp
+          substituteInPlace src/test/test.cpp \
+            --replace-fail '#include <boost/test/unit_test.hpp>' \
+              '#define BOOST_TEST_DISABLE_ALT_STACK
+          #include <boost/test/included/unit_test.hpp>'
+        '';
+      });
   soxr = soxr.overrideAttrs (old: {
     cmakeFlags = old.cmakeFlags ++ [ "-DWITH_OPENMP=OFF" ];
   });
