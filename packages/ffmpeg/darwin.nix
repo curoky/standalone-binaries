@@ -5,7 +5,8 @@
 #    Opus, dav1d, Speex and the fontconfig/HarfBuzz/FreeType/libass chain fail
 #    their architecture-specific builds. Their transitive users stay disabled.
 # 2. zimg, vid-stab and OpenCL pull in static LLVM/OpenMP, whose CheckAtomic
-#    probe cannot link libatomic on Darwin. Disable those features.
+#    probe cannot link libatomic on Darwin. Keep Rubber Band off in the
+#    headless build too: its FFTW dependency also pulls in static OpenMP.
 # 3. OpenAPV emits only a dylib even in `pkgsStatic`; GnuTLS, libssh, SRT and RIST
 #    fail FFmpeg's static configure probes. Keeping any of them would either
 #    fail the build or retain a Nix dylib.
@@ -49,6 +50,7 @@ let
       withZimg = false;
       withVidStab = false;
       withOpencl = false;
+      withRubberband = false;
       withGnutls = false;
       withSsh = false;
       withSrt = false;

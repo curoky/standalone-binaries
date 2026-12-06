@@ -25,7 +25,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `docker-compose` | 📦 native selection | ✅ | darwin native（pkgsStatic Go 缺 libresolv） | `pkgsStatic` 可构建并满足 portability 后恢复默认 | 624af665418d | `packages/upstream.nix` |
 | `exiftool` | 📦 本地 | ❌ | sibling Perl 与压缩模块 bundling；禁用 install check | 同级 runtime packaging 与沙箱内不可运行的 check 边界保留 | — | `packages/perlPackages/` |
 | `eza-ls` | 📦 本地 | ❌ | `ls` 命令行为与内置 eza | 独立产品行为，不是上游 bug | — | `packages/eza-ls/` |
-| `ffmpeg` | 🩹 本地 | 🟡 | 静态 feature 裁剪、LAME/x265 修正、禁用 flaky FATE | 逐 feature 恢复且无 store 引用；LAME 不再漏 mpg123 后恢复 decoder；上游修 flaky 后恢复检查 | b4fd65b198c5 | `packages/ffmpeg/darwin.nix` |
+| `ffmpeg` | 🩹 本地 | 🟡 | 静态 feature 裁剪（含默认启用的 Rubber Band，经 FFTW 引入 static OpenMP）、LAME/x265 修正、禁用 flaky FATE | 逐 feature 恢复且无 store 引用；LAME 不再漏 mpg123 后恢复 decoder；上游修 flaky 后恢复检查 | b4fd65b198c5 | `packages/ffmpeg/darwin.nix` |
 | `file` | 🩹 + 📦 本地 | 🟡 | version check 直指真实二进制；wrapper 相对定位 `magic.mgc` | 上游检查可兼容 wrapper 后删除检查修正；资源定位必须保留 | b4fd65b198c5 | `packages/file/` |
 | `fontconfig` (imagemagick/poppler 内部) | 🩹 内部依赖 | ✅ | Darwin static SDK 的 `locale_t` 与 `LC_*_MASK` 需要显式包含 `xlocale.h`；路径 checks 假设 /tmp 不会 canonicalize；修正版供 ImageMagick 与 Poppler 共用 | stock static fontconfig 可直接构建，且 ImageMagick/Poppler 完整 artifact 通过后删除 override | 7fd4004d0511 | `packages/regression/fontconfig/` |
 | `git-filter-repo` | 📦 本地 | ❌ | Python sibling runtime；macOS 暂用宿主 Python | runtime packaging 不会因上游构建修复消失 | — | `packages/pythonPackages/git-filter-repo.nix` |
