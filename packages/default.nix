@@ -13,11 +13,9 @@ let
   gpgme = pkgsStatic.callPackage ./regression/gpgme { };
   aardvark-dns = pkgsStatic.callPackage ./regression/aardvark-dns { };
   nil = pkgsStatic.callPackage ./regression/nil { };
+  fixRsync = pkgsStatic.callPackage ./regression/rsync { };
+  rsync = fixRsync pkgsStatic.rsync;
   pkgsWithGraphite2 = import ./regression/graphite2 {
-    inherit pkgsStatic;
-    nativePkgs = pkgs;
-  };
-  pkgsWithAwsLc = import ./regression/aws-lc {
     inherit pkgsStatic;
     nativePkgs = pkgs;
   };
@@ -45,9 +43,6 @@ let
     makeself = pkgsStatic.callPackage ./makeself { };
     vim = pkgsStatic.callPackage ./vim { };
     zsh = pkgsStatic.callPackage ./zsh { };
-
-    # Rust producer selections.
-    uv = pkgsWithAwsLc.uv;
 
     # Sibling-runtime wrappers.
     git-filter-repo = pkgs.callPackage ./pythonPackages/git-filter-repo.nix { };
@@ -78,6 +73,7 @@ let
     poppler = pkgsWithGraphite2.callPackage ./poppler { };
     pkgconf = pkgsStatic.callPackage ./pkgconf { };
     postgresql = pkgsStatic.callPackage ./postgresql { };
+    inherit rsync;
     protobuf_3_9_2 = pkgsStatic.callPackage ./protobuf/3_9_2 { };
     radare2 = pkgsStatic.callPackage ./radare2 { };
     rizin = pkgsStatic.callPackage ./rizin {
@@ -90,9 +86,9 @@ let
 
     # Rust.
     atuin = pkgsStatic.callPackage ./regression/atuin { nativePkgs = pkgs; };
-    codex = pkgsWithAwsLc.callPackage ./codex { };
-    mise = pkgsWithAwsLc.callPackage ./mise { };
-    pnpm = pkgsWithAwsLc.callPackage ./regression/pnpm/linux.nix { };
+    codex = pkgsStatic.callPackage ./codex { };
+    mise = pkgsStatic.callPackage ./mise { };
+    pnpm = pkgsStatic.callPackage ./regression/pnpm/linux.nix { };
 
     # Perl.
     perl = pkgsStatic.callPackage ./perlPackages/perl/linux.nix { };
@@ -222,19 +218,18 @@ let
     poppler = pkgsWithGraphite2.callPackage ./poppler { };
     postgresql = pkgsStatic.callPackage ./postgresql/darwin.nix { };
     pkgconf = pkgsStatic.callPackage ./pkgconf { };
-    rsync = pkgsStatic.callPackage ./rsync/darwin.nix {
-      inherit (pkgs) libiconv;
-      nativePkgs = pkgs;
-    };
+    rsync = fixRsync (
+      pkgsStatic.callPackage ./rsync/darwin.nix {
+        inherit (pkgs) libiconv;
+        nativePkgs = pkgs;
+      }
+    );
     smartmontools = pkgsStatic.callPackage ./smartmontools/darwin.nix { nativePkgs = pkgs; };
     tesseract = pkgsStatic.callPackage ./tesseract/darwin.nix {
       darwinLibiconv = pkgsStatic.darwin.libiconv.dev;
       nmedit = "${pkgs.cctools}/bin/nmedit";
     };
     wget = pkgsStatic.callPackage ./wget/darwin-static.nix { nativePkgs = pkgs; };
-
-    # Rust producer selections.
-    pnpm = pkgsWithAwsLc.pnpm;
 
     # Perl.
     perl = pkgs.callPackage ./perlPackages/perl/darwin.nix {
@@ -255,7 +250,7 @@ let
   };
 in
 if system == "aarch64-linux" then
-  { inherit nil; }
+  { inherit nil rsync; }
 else
   mergePackageSets system {
     inherit common;

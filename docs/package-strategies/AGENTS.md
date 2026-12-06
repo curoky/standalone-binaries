@@ -17,7 +17,7 @@
 Linux target 使用 musl，build tools 可复用 glibc 工具链。
 正式包递归检查 native input 的 host platform 是否等于 consumer 的 build platform。
 [`packages/static-overrides.nix`](../../packages/static-overrides.nix) 只接入公共 Go/Haskell
-builder 和 Darwin tzdata 修正；Graphite2、AWS-LC 和 Skaware 在各 producer 文件维护
+builder 和 Darwin tzdata 修正；Graphite2 和 Skaware 在各 producer 文件维护
 局部 scope，由 [`packages/default.nix`](../../packages/default.nix) 显式选择消费方。
 单包工具修正直接并入该包的本地实现。
 `lib/make-system-outputs.nix` 负责构建环境与输出组装，不维护具体包修正。

@@ -8,7 +8,7 @@
 #    belongs to this bundle, so remove that dependency and generated state.
 # 3. Nixpkgs exposes runc through a generated wrapper. Copying that launcher
 #    would retain store paths, so restore the actual static runc executable
-#    before Podman packages its helpers.
+#    and opt it in through extraRuntimes.
 # 4. Stock fixup wraps Podman and helper lookup with Nix paths. Disable it, copy
 #    the helper set into `libexec/podman`, and supply static nftables plus
 #    BusyBox applets from the same bundle.
@@ -48,7 +48,7 @@ in
     gpgme
     aardvark-dns
     ;
-  runc = runcStatic;
+  extraRuntimes = [ runcStatic ];
 }).overrideAttrs
   (oldAttrs: rec {
     version = "6.1.0";

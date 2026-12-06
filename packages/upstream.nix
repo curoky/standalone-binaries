@@ -175,6 +175,9 @@
   };
   mcfly = { };
   miniserve = { };
+  pnpm = {
+    platforms = [ "aarch64-darwin" ];
+  };
   procs = { };
   ripgrep = {
     platforms = [
@@ -185,14 +188,16 @@
   ruff = { };
   starship = { };
   tokei = { };
+  uv = { };
   watchexec = { };
   yazi-unwrapped = {
     alias = "yazi";
   };
-  # nixpkgs#592781 已修复 static GUI 依赖；unstable 包含修复并通过回归后去掉 channel pin。
   zellij-unwrapped = {
-    platforms = [ "x86_64-linux" ];
-    version = "master";
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
     alias = "zellij";
   };
 
@@ -299,12 +304,6 @@
     ];
   };
   qemu-user = {
-    platforms = [
-      "x86_64-linux"
-      "aarch64-linux"
-    ];
-  };
-  rsync = {
     platforms = [
       "x86_64-linux"
       "aarch64-linux"
