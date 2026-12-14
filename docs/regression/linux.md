@@ -15,6 +15,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `7zz` | 📌 `gcc15-pin` | ✅ | unstable 7zip 26.06 + GCC 16 链接 `7z.so` 时，x86_64 的静态 CRT 与 ARM64 的静态 libstdc++ 都有非 PIC 重定位 | 两个 Linux 架构用 unstable 构建并满足 musl-static portability | c555305170f8 | `packages/upstream.nix`, `flake.nix` |
 | `autoconf` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/autoconf/` |
 | `aria2` | 📦 output 选择 | ❌ | 上游 out 只有 library metadata，x86_64 选择 bin 发布 aria2c | CLI output 是产品边界 | — | `packages/upstream.nix` |
+| `atop` | 🩹 + 📦 本地 | 🟡 | 显式启用 ncurses 宽字符声明；避开不支持静态构建的 systemd，服务由外部管理 | 上游正确启用宽字符声明后删除编译参数；保留无服务集成的输出 | c555305170f8 | `packages/atop/` |
 | `atuin` | 🩹 本地 | ✅ | SQLx proc macro 的 host 库错选；显式提供 native pkg-config/SQLite/OpenSSL/zlib；Luau 静态 libstdc++ 还需 target 与 doctest static relocation；限制 harness 测试并发避免大量 SQLite 用例竞争导致原时间断言超时 | stock 正确区分 host/target 库，默认测试调度通过全部 checks 和 doctest、搬迁后的 history 操作通过后删除 | 2786a2a72088 | `packages/regression/atuin/` |
 | `aardvark-dns` | 🩹 Podman 内部依赖 | ✅ | musl 无 `close_range` wrapper，patch 改用 raw syscall | 上游改用 musl-safe close_range 后删 patch | 2786a2a72088 | `packages/regression/aardvark-dns/` |
 | `automake` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/automake/` |
@@ -60,6 +61,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `makeself` | 📦 本地 | ❌ | wrapper 相对定位 header 资源 | 可搬运资源定位必须保留 | — | `packages/makeself/` |
 | `markdownlint-cli2` | 📦 本地 | ❌ | JS 分发绑定 sibling Node runtime | sibling runtime packaging 必须保留 | — | `packages/nodejsPackages/markdownlint-cli2.nix` |
 | `mise` | 🩹 本地 | 🟡 | rustup 测试用不同 target，FHS 测试用 native tools，nextest 在 musl 构造器内通过 procfs 识别列表命令，避免并发重置 fixture；helper 从 PATH 查找 | 上游测试正确隔离 fixture 和构建工具、兼容 musl target 后逐项删 test workaround；保留 PATH portability patch | c555305170f8（nextest） | `packages/mise/` |
+| `monit` | 🩹 + 📦 本地 | 🟡 | 静态构建关闭 PAM，显式启用 IPv6 并接入拆分的静态 OpenSSL 输出；包内 CA 证书随二进制搬迁 | 上游静态构建保留 TLS 和 IPv6 后逐项删除修正；保留可搬迁的 CA | c555305170f8 | `packages/monit/` |
 | `netron` | 📦 本地 | ❌ | wheel 重打包并绑定 sibling/宿主 Python | runtime packaging 必须保留 | — | `packages/pythonPackages/netron.nix` |
 | `nil` | 🩹 formatter 路径 | ✅ | nixpkgs 在编译期嵌入 nixfmt store 路径；清除该变量以恢复上游 PATH 默认值，nixfmt 仍需分别安装 | stock 默认 formatter 不依赖 store 路径，搬迁后的默认与显式配置格式化均通过后删除 | 2786a2a72088 | `packages/regression/nil/`, `packages/default.nix` |
 | `nodejs-slim24` | 🩹 本地 | 🟡 | Ada checks、Node configure/checks 与 bundled Brotli；开发依赖只留在构建期，保留 Node 24 runtime | 逐 patch 验证删除，保留 Node 24 runtime | 2786a2a72088 | `packages/nodejsPackages/nodejs/24.nix` |
@@ -104,6 +106,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `skaware-build-pkg-config` | 🩹 共享 producer scope | 🟡 | 整组 Skaware/s6 工具在局部 scope 注入 build-platform pkg-config；保持原有各包输出与资源修正 | 上游 scope 正确 splice pkg-config 后删除 builder override | 2786a2a72088 | `packages/regression/skaware-build-tools/`, `packages/default.nix` |
 | `sudo` | 🩹 本地 | 🟡 | 去 pam（`--disable-pam`）纯静态；setuid 外部设置 | 上游 pam 可静态化后删 override；setuid 边界保留 | b4fd65b198c5 | `packages/regression/sudo/` |
 | `tesseract` | 🩹 + 📦 本地 | 🟡 | Graphite2 使用共享 native Python scope；真实二进制与中英文最高精度 tessdata_best 使用相对 wrapper，其他模型由外部 TESSDATA_PREFIX 提供 | Graphite2 producer 可回归；可搬运 tessdata 定位和默认模型必须保留 | e12c65a91594 | `packages/tesseract/`, `packages/regression/graphite2/` |
+| `tetragon` | 🩹 + 📦 本地 | 🟡 | Go 和 LLVM 仅在构建机运行；agent 从包内相对路径定位 BPF 对象 | 上游区分 native 构建工具后删除依赖修正；保留可搬迁的 BPF 对象定位 | c555305170f8 | `packages/tetragon/` |
 | `tmux-plugins` | 📦 本地 | ❌ | 独立发布 `.tmux.conf` 数据 | 数据 bundle 是产品 | — | `packages/tmux-plugins/` |
 | `util-linux` | 📦 output 选择 | ❌ | 上游 out 只有数据，x86_64 选择 bin 保留命令和被拆分的 helpers | 命令集 output 是产品边界 | — | `packages/upstream.nix` |
 | `vim` | 📦 本地 | ❌ | wrapper 相对设置 `VIMRUNTIME` | 可搬运 runtime 定位必须保留 | — | `packages/vim/` |
