@@ -23,6 +23,7 @@ func TestFrozenIndexRoundTrip(t *testing.T) {
 	oldTag := fixture.publish(t, state, oldEntry)
 	time.Sleep(time.Millisecond)
 	newEntry := testCacheEntry(t, hash, "root", []byte("new compressed nar"))
+	newEntry.NARInfo += "Provenance: opaque: value\n"
 	newTag := fixture.publish(t, state, newEntry)
 	fixture.list(oldTag, newTag)
 
@@ -156,6 +157,11 @@ func TestLoadFrozenIndexValidation(t *testing.T) {
 			changed.NARInfo = "not narinfo"
 			index.Entries[hash] = changed
 		}, want: "invalid narinfo"},
+		{name: "unknown narinfo key", mutate: func(index *frozenIndex) {
+			changed := entry
+			changed.NARInfo += "Unknown: value\n"
+			index.Entries[hash] = changed
+		}, want: "unknown key Unknown"},
 		{name: "missing entry descriptor", mutate: func(index *frozenIndex) { delete(index.NARs, entry.NARURL) }, want: "has no NAR descriptor"},
 		{name: "mismatched entry descriptor", mutate: func(index *frozenIndex) {
 			index.NARs[entry.NARURL] = extraBlob

@@ -23,6 +23,7 @@ func TestReadCache(t *testing.T) {
 	narInfo := "StorePath: /nix/store/" + hash + "-root\n" +
 		"URL: " + narURL + "\n" +
 		"Compression: zstd\n" +
+		"Provenance: opaque: value\n" +
 		"FileHash: sha256:0qczlpkw79b8gfzh97i7gkb0c5mp98mcb78gj0braxm1x9y5qw0m\n" +
 		"FileSize: 14\n" +
 		"NarHash: sha256:0jvbywkmjaq0rxzvw9yi1rcpv4y57j23m7xhhhjd3isq93qldr6i\n" +

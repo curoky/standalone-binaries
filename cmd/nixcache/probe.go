@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"net/url"
 	"path"
-
-	"github.com/nix-community/go-nix/pkg/narinfo"
 )
 
 const probeErrorExitCode = 2
@@ -38,7 +36,15 @@ func probeStorePath(ctx context.Context, client *http.Client, baseURL, storePath
 
 	switch response.StatusCode {
 	case http.StatusOK:
-		info, err := narinfo.Parse(io.LimitReader(response.Body, 1<<20))
+		const maxNarInfoSize = 1 << 20
+		body, err := io.ReadAll(io.LimitReader(response.Body, maxNarInfoSize+1))
+		if err != nil {
+			return false, fmt.Errorf("read narinfo for %s: %w", storePath, err)
+		}
+		if len(body) > maxNarInfoSize {
+			return false, fmt.Errorf("narinfo for %s exceeds size limit", storePath)
+		}
+		info, err := parseNarInfo(string(body))
 		if err != nil {
 			return false, fmt.Errorf("parse narinfo for %s: %w", storePath, err)
 		}

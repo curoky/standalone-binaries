@@ -30,6 +30,20 @@ func TestProbeStorePath(t *testing.T) {
 			hit: true,
 		},
 		{
+			name: "hit with provenance",
+			handler: func(writer http.ResponseWriter, request *http.Request) {
+				_, _ = writer.Write([]byte("Provenance: opaque: value\n" + entry.NARInfo))
+			},
+			hit: true,
+		},
+		{
+			name: "oversized response",
+			handler: func(writer http.ResponseWriter, request *http.Request) {
+				_, _ = writer.Write([]byte(entry.NARInfo + "Provenance: " + strings.Repeat("x", 1<<20)))
+			},
+			wantErr: "exceeds size limit",
+		},
+		{
 			name: "miss",
 			handler: func(writer http.ResponseWriter, request *http.Request) {
 				http.NotFound(writer, request)
