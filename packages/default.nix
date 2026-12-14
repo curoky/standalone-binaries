@@ -69,6 +69,7 @@ let
     gocryptfs = pkgsStatic.callPackage ./regression/gocryptfs { };
     imagemagick = pkgsWithGraphite2.callPackage ./imagemagick/linux.nix { };
     gdu = pkgsStatic.callPackage ./regression/gdu { };
+    monit = pkgsStatic.callPackage ./monit { inherit (pkgs) symlinkJoin; };
     openssl = pkgsStatic.callPackage ./openssl { inherit (pkgs) symlinkJoin; };
     openssh_gssapi = pkgsStatic.callPackage ./openssh_gssapi { };
     poppler = pkgsWithGraphite2.callPackage ./poppler { };
@@ -82,6 +83,7 @@ let
       nativePkgs = pkgs;
     };
     sudo = pkgsStatic.callPackage ./regression/sudo { };
+    tetragon = pkgsStatic.callPackage ./tetragon { nativePkgs = pkgs; };
     tesseract = pkgsWithGraphite2.callPackage ./tesseract { };
     wget = pkgsStatic.callPackage ./wget/linux.nix { };
 

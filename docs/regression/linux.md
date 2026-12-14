@@ -61,6 +61,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `makeself` | 📦 本地 | ❌ | wrapper 相对定位 header 资源 | 可搬运资源定位必须保留 | — | `packages/makeself/` |
 | `markdownlint-cli2` | 📦 本地 | ❌ | JS 分发绑定 sibling Node runtime | sibling runtime packaging 必须保留 | — | `packages/nodejsPackages/markdownlint-cli2.nix` |
 | `mise` | 🩹 本地 | 🟡 | rustup 测试用不同 target，FHS 测试用 native tools，nextest 在 musl 构造器内通过 procfs 识别列表命令，避免并发重置 fixture；helper 从 PATH 查找 | 上游测试正确隔离 fixture 和构建工具、兼容 musl target 后逐项删 test workaround；保留 PATH portability patch | c555305170f8（nextest） | `packages/mise/` |
+| `monit` | 🩹 + 📦 本地 | 🟡 | 静态构建关闭 PAM，显式启用 IPv6 并接入拆分的静态 OpenSSL 输出；包内 CA 证书随二进制搬迁 | 上游静态构建保留 TLS 和 IPv6 后逐项删除修正；保留可搬迁的 CA | c555305170f8 | `packages/monit/` |
 | `netron` | 📦 本地 | ❌ | wheel 重打包并绑定 sibling/宿主 Python | runtime packaging 必须保留 | — | `packages/pythonPackages/netron.nix` |
 | `nil` | 🩹 formatter 路径 | ✅ | nixpkgs 在编译期嵌入 nixfmt store 路径；清除该变量以恢复上游 PATH 默认值，nixfmt 仍需分别安装 | stock 默认 formatter 不依赖 store 路径，搬迁后的默认与显式配置格式化均通过后删除 | 2786a2a72088 | `packages/regression/nil/`, `packages/default.nix` |
 | `nodejs-slim24` | 🩹 本地 | 🟡 | Ada checks、Node configure/checks 与 bundled Brotli；开发依赖只留在构建期，保留 Node 24 runtime | 逐 patch 验证删除，保留 Node 24 runtime | 2786a2a72088 | `packages/nodejsPackages/nodejs/24.nix` |
@@ -105,6 +106,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `skaware-build-pkg-config` | 🩹 共享 producer scope | 🟡 | 整组 Skaware/s6 工具在局部 scope 注入 build-platform pkg-config；保持原有各包输出与资源修正 | 上游 scope 正确 splice pkg-config 后删除 builder override | 2786a2a72088 | `packages/regression/skaware-build-tools/`, `packages/default.nix` |
 | `sudo` | 🩹 本地 | 🟡 | 去 pam（`--disable-pam`）纯静态；setuid 外部设置 | 上游 pam 可静态化后删 override；setuid 边界保留 | b4fd65b198c5 | `packages/regression/sudo/` |
 | `tesseract` | 🩹 + 📦 本地 | 🟡 | Graphite2 使用共享 native Python scope；真实二进制与中英文最高精度 tessdata_best 使用相对 wrapper，其他模型由外部 TESSDATA_PREFIX 提供 | Graphite2 producer 可回归；可搬运 tessdata 定位和默认模型必须保留 | e12c65a91594 | `packages/tesseract/`, `packages/regression/graphite2/` |
+| `tetragon` | 🩹 + 📦 本地 | 🟡 | Go 和 LLVM 仅在构建机运行；agent 从包内相对路径定位 BPF 对象 | 上游区分 native 构建工具后删除依赖修正；保留可搬迁的 BPF 对象定位 | c555305170f8 | `packages/tetragon/` |
 | `tmux-plugins` | 📦 本地 | ❌ | 独立发布 `.tmux.conf` 数据 | 数据 bundle 是产品 | — | `packages/tmux-plugins/` |
 | `util-linux` | 📦 output 选择 | ❌ | 上游 out 只有数据，x86_64 选择 bin 保留命令和被拆分的 helpers | 命令集 output 是产品边界 | — | `packages/upstream.nix` |
 | `vim` | 📦 本地 | ❌ | wrapper 相对设置 `VIMRUNTIME` | 可搬运 runtime 定位必须保留 | — | `packages/vim/` |
