@@ -7,9 +7,6 @@ import (
 	"log"
 	"os"
 	"slices"
-	"strings"
-
-	"github.com/nix-community/go-nix/pkg/narinfo"
 )
 
 type gcRoots map[string][]string
@@ -105,7 +102,7 @@ func protectedSegments(segments []segmentRef, roots gcRoots) (map[string]bool, e
 			}
 			visited[path] = true
 			protected[item.ref.Tag] = true
-			info, err := narinfo.Parse(strings.NewReader(item.entry.NARInfo))
+			info, err := parseNarInfo(item.entry.NARInfo)
 			if err != nil {
 				return nil, err
 			}

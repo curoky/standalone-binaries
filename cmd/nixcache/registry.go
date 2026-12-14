@@ -16,7 +16,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nix-community/go-nix/pkg/narinfo"
 	"github.com/opencontainers/go-digest"
 	"github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
@@ -345,7 +344,7 @@ func validateCacheEntry(hash string, entry cacheEntry) error {
 	if err != nil || narDigest.Algorithm() != digest.SHA256 || entry.NARSize <= 0 {
 		return fmt.Errorf("entry %s has invalid NAR digest or size", hash)
 	}
-	info, err := narinfo.Parse(strings.NewReader(entry.NARInfo))
+	info, err := parseNarInfo(entry.NARInfo)
 	if err != nil {
 		return fmt.Errorf("entry %s has invalid narinfo: %w", hash, err)
 	}

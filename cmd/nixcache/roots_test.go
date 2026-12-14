@@ -75,6 +75,7 @@ func TestRootsProtectCrossSnapshotClosure(t *testing.T) {
 	root := testCacheEntry(t, strings.Repeat("a", 32), "root", []byte("root"))
 	dependency := testCacheEntry(t, strings.Repeat("d", 32), "dependency", []byte("dependency"))
 	root.NARInfo = strings.Replace(root.NARInfo, "References: \n", "References: "+strings.TrimPrefix(dependency.StorePath, "/nix/store/")+"\n", 1)
+	root.NARInfo += "Provenance: opaque: value\n"
 	first := ref("s1", "x86_64-linux", "alpha", "alpha-only", 1)
 	first.Entries = map[string]cacheEntry{strings.Repeat("a", 32): root}
 	dep := ref("s1", "x86_64-linux", "dependency", "dep", 2)

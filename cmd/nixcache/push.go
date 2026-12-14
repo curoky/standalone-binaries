@@ -18,7 +18,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nix-community/go-nix/pkg/narinfo"
 	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"golang.org/x/sync/errgroup"
@@ -77,7 +76,8 @@ func readCache(cacheDir string) (map[string]cacheEntry, error) {
 		if err != nil {
 			return nil, err
 		}
-		info, err := narinfo.Parse(bytes.NewReader(body))
+		raw := string(body)
+		info, err := parseNarInfo(raw)
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", filepath.Base(file), err)
 		}
@@ -103,7 +103,7 @@ func readCache(cacheDir string) (map[string]cacheEntry, error) {
 				digest.SHA256.Encode(info.FileHash.Digest()),
 			).String(),
 			NARSize: int64(info.FileSize),
-			NARInfo: string(body),
+			NARInfo: raw,
 			NARPath: narPath,
 		}
 	}
