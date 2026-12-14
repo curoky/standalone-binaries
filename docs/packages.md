@@ -189,6 +189,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 
 | Package | Linux x86_64 | Linux ARM64 |
 | --- | :---: | :---: |
+| `atop` | 🩹 | — |
 | `buildah` | 🩹 | — |
 | `busybox` | 🩹 | — |
 | `clang-tools-18` | 🩹 | — |

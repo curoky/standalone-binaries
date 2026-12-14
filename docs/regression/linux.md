@@ -15,6 +15,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `7zz` | 📌 `gcc15-pin` | ✅ | unstable 7zip 26.06 + GCC 16 链接 `7z.so` 时，x86_64 的静态 CRT 与 ARM64 的静态 libstdc++ 都有非 PIC 重定位 | 两个 Linux 架构用 unstable 构建并满足 musl-static portability | c555305170f8 | `packages/upstream.nix`, `flake.nix` |
 | `autoconf` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/autoconf/` |
 | `aria2` | 📦 output 选择 | ❌ | 上游 out 只有 library metadata，x86_64 选择 bin 发布 aria2c | CLI output 是产品边界 | — | `packages/upstream.nix` |
+| `atop` | 🩹 + 📦 本地 | 🟡 | 显式启用 ncurses 宽字符声明；避开不支持静态构建的 systemd，服务由外部管理 | 上游正确启用宽字符声明后删除编译参数；保留无服务集成的输出 | c555305170f8 | `packages/atop/` |
 | `atuin` | 🩹 本地 | ✅ | SQLx proc macro 的 host 库错选；显式提供 native pkg-config/SQLite/OpenSSL/zlib；Luau 静态 libstdc++ 还需 target 与 doctest static relocation；限制 harness 测试并发避免大量 SQLite 用例竞争导致原时间断言超时 | stock 正确区分 host/target 库，默认测试调度通过全部 checks 和 doctest、搬迁后的 history 操作通过后删除 | 2786a2a72088 | `packages/regression/atuin/` |
 | `aardvark-dns` | 🩹 Podman 内部依赖 | ✅ | musl 无 `close_range` wrapper，patch 改用 raw syscall | 上游改用 musl-safe close_range 后删 patch | 2786a2a72088 | `packages/regression/aardvark-dns/` |
 | `automake` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/automake/` |
