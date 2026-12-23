@@ -32,35 +32,17 @@ let
   pkgsStaticNode = pkgsStatic.extend (
     _: prev: {
       ada = onlyStatic prev.ada { doCheck = false; };
-      # lief (linked by node since 25.6 via `useSharedLief`): the nixpkgs lief
-      # package hardcodes `LIEF_PYTHON_API true` and builds Python bindings,
-      # pulling in python3 + pydantic -> pydantic-core (a Rust/maturin cdylib).
-      # Under pkgsStatic that chain is built for the musl static target, where
-      # maturin cannot produce a cdylib ("target ... does not support these
-      # crate types"), so the build fails on pydantic-core. node only needs
-      # lief's C/C++ library (`out`), not the Python bindings (`py`), so build
-      # lief with the Python API disabled to cut the whole Python dependency.
-      #
-      # The python deps (pydantic, build, pip, scikit-build-core, ...) reach
-      # lief's runtime closure via `propagatedBuildInputs`, not `buildInputs`:
-      # under pkgsStatic the python builders move host python libraries from
-      # buildInputs into propagatedBuildInputs, so clearing buildInputs alone
-      # leaves pydantic-core in the closure. We must also clear
-      # propagatedBuildInputs (alongside dropping the `py` output and disabling
-      # LIEF_PYTHON_API / the python build+install/import-check phases).
-      lief = onlyStatic prev.lief (old: {
-        outputs = [ "out" ];
-        buildInputs = [ ];
-        propagatedBuildInputs = [ ];
-        cmakeFlags =
-          builtins.filter (f: !(lib.hasInfix "LIEF_PYTHON_API" f) && !(lib.hasInfix "Python_EXECUTABLE" f)) (
-            old.cmakeFlags or [ ]
-          )
-          ++ [ (lib.cmakeBool "LIEF_PYTHON_API" false) ];
-        postBuild = "";
-        postInstall = "";
-        pythonImportsCheck = [ ];
-      });
+      # lief (linked by node since 25.6 via `useSharedLief`): Python bindings
+      # pull in pydantic-core (a Rust cdylib unsupported on musl-static). Use
+      # upstream's `withPython = false` and drop the unconditional
+      # `Python_EXECUTABLE` flag so target Python is not built either.
+      lief =
+        if prev.lief.stdenv.hostPlatform.isStatic then
+          (prev.lief.override { withPython = false; }).overrideAttrs (old: {
+            cmakeFlags = builtins.filter (f: !(lib.hasInfix "Python_EXECUTABLE" f)) (old.cmakeFlags or [ ]);
+          })
+        else
+          prev.lief;
       # temporal_capi (new dependency in node 26, the Rust impl of the Temporal
       # API): its installCheckPhase compiles and *runs* C/C++ programs against
       # the freshly built lib. Under the static musl cross toolchain that check

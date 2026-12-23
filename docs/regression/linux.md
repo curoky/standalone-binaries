@@ -16,7 +16,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `autoconf` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/autoconf/` |
 | `aria2` | 📦 output 选择 | ❌ | 上游 out 只有 library metadata，x86_64 选择 bin 发布 aria2c | CLI output 是产品边界 | — | `packages/upstream.nix` |
 | `atop` | 🩹 + 📦 本地 | 🟡 | 显式启用 ncurses 宽字符声明；避开不支持静态构建的 systemd，服务由外部管理 | 上游正确启用宽字符声明后删除编译参数；保留无服务集成的输出 | 23bf3288d87f | `packages/atop/` |
-| `atuin` | 🩹 本地 | ✅ | SQLx proc macro 的 host 库错选；显式提供 native pkg-config/SQLite/OpenSSL/zlib；Luau 静态 libstdc++ 还需 target 与 doctest static relocation；限制 harness 测试并发避免大量 SQLite 用例竞争导致原时间断言超时 | stock 正确区分 host/target 库，默认测试调度通过全部 checks 和 doctest、搬迁后的 history 操作通过后删除 | 23bf3288d87f | `packages/regression/atuin/` |
+| `atuin` | 🩹 本地 | ✅ | SQLx proc macro 的 host 库错选；显式提供 native pkg-config/SQLite/OpenSSL/zlib；Luau 静态 libstdc++ 还需 target static relocation（上游 18.28.0 已默认 `doCheck = false`，移除冗余的 `RUSTDOCFLAGS` 与 `--test-threads=4`） | stock 正确区分 host/target 库且支持静态 C++ 链接，完整 artifact 与搬迁后的 history 操作通过后删除 | 23bf3288d87f | `packages/regression/atuin/` |
 | `aardvark-dns` | 🩹 Podman 内部依赖 | ✅ | musl 无 `close_range` wrapper，patch 改用 raw syscall | 上游改用 musl-safe close_range 后删 patch | 23bf3288d87f | `packages/regression/aardvark-dns/` |
 | `automake` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/automake/` |
 | `buildah` | 🩹 本地 | ✅ | 纯 Go OpenPGP 避开完整 GnuPG→OpenLDAP 的 musl-static Cyrus SASL 失败 | stock `buildah-unwrapped` 使用静态兼容的签名 backend 通过完整 artifact 流程 | 23bf3288d87f | `packages/regression/buildah/` |
@@ -67,13 +67,13 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `netron` | 📦 本地 | ❌ | wheel 重打包并绑定 sibling/宿主 Python | runtime packaging 必须保留 | — | `packages/pythonPackages/netron.nix` |
 | `nil` | 🩹 formatter 路径 | ✅ | nixpkgs 在编译期嵌入 nixfmt store 路径；清除该变量以恢复上游 PATH 默认值，nixfmt 仍需分别安装 | stock 默认 formatter 不依赖 store 路径，搬迁后的默认与显式配置格式化均通过后删除 | 2786a2a72088 | `packages/regression/nil/`, `packages/default.nix` |
 | `nodejs-slim24` | 🩹 本地 | 🟡 | Ada checks、Node configure/checks 与 bundled Brotli；开发依赖只留在构建期，保留 Node 24 runtime | 逐 patch 验证删除，保留 Node 24 runtime | 2786a2a72088 | `packages/nodejsPackages/nodejs/24.nix` |
-| `nodejs-slim26` | 🩹 本地 | 🟡 | Ada/LIEF/Temporal 与 Node configure/checks 修正；使用 bundled Brotli/simdutf/merve，开发依赖只留在构建期；保留 Node 26 runtime | 逐 patch 删除，满足各平台动态依赖规则 | 2786a2a72088 | `packages/nodejsPackages/nodejs/26.nix` |
+| `nodejs-slim26` | 🩹 本地 | 🟡 | Ada/Temporal checks 修正，LIEF 改用上游 `withPython = false` 并移除 `Python_EXECUTABLE`；Node configure/checks 修正，使用 bundled Brotli/simdutf/merve，开发依赖只留在构建期；保留 Node 26 runtime | 逐 patch 删除，满足各平台动态依赖规则 | 23bf3288d87f | `packages/nodejsPackages/nodejs/26.nix` |
 | `nsight-systems` | ⚠️ 预编译 glibc | ⏳ | NVIDIA 只提供 glibc 动态发行物 | 上游提供可用的 musl-static 发行物 | — | `packages/nsight-systems/` |
 | `opencommit` | 📦 本地 | ❌ | JS 分发绑定 sibling Node runtime | sibling runtime packaging 必须保留 | — | `packages/nodejsPackages/opencommit.nix` |
 | `openssh_gssapi` | 🩹 + 📦 本地 | ❌ | 相对定位 helpers + 关预认证 sandbox（QEMU 拒 seccomp） | 可搬运 helper 定位与跨架构 SSH 必须保留 | — | `packages/openssh_gssapi/` |
 | `openssl` | 🩹 + 📦 本地 | 🟡 | c_rehash 的 binary wrapper 动态链接并硬编码 store 入口；打包 etc 配置，独立 shell 脚本以相对入口运行 openssl/rehash | stock wrapper 静态链接且能搬迁定位 openssl 与默认配置后删除包装 | 23bf3288d87f | `packages/openssl/` |
 | `pkgconf` | 📦 本地 | ❌ | 使用 unwrapped 入口避开 Nix cross wrapper；Linux 使用 Meson 参数设置 /usr、/usr/local 搜索目录与 personality 路径 | unwrapped 入口与 FHS 搜索目录是 standalone 产品配置 | — | `packages/pkgconf/` |
-| `poppler` | 🩹 + 📦 本地 | 🟡 | minimal CLI 避开 NSS/p11-kit，并补齐私有静态链接库；保留相对字体/数据包装，Linux 已恢复 OpenJPEG 与完整 checks | 静态链接修正逐项回归；minimal CLI profile 保留；可搬运资源打包保留 | 2786a2a72088 | `packages/poppler/` |
+| `poppler` | 🩹 + 📦 本地 | 🟡 | minimal CLI 避开 NSS/p11-kit，并补齐私有静态链接库；保留相对字体/数据包装，Linux 已恢复 OpenJPEG 与完整 checks | 静态链接修正逐项回归；minimal CLI profile 保留；可搬运资源打包保留 | 23bf3288d87f | `packages/poppler/` |
 | `parallel` | 📦 本地 | ❌ | 多入口 sibling Perl wrappers | runtime packaging 必须保留 | — | `packages/perlPackages/parallel.nix` |
 | `patchelf` | 📌 `25.05` | ✅ | unstable check `__TMC_END__` relocation 失败 | Linux 用 unstable 并满足 musl-static portability | 23bf3288d87f | `packages/upstream.nix` |
 | `perl` | 🩹 + 📦 本地 | 🟡 | 注入 Compress::Raw::Lzma + IO::Compress::Brotli 静态 XS + wrapper | 只删 stock 已覆盖的依赖/link patch | 2786a2a72088 | `packages/perlPackages/` |
@@ -82,7 +82,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `podman5-rootless` | 📦 本地 | ❌ | per-user wrapper、宿主 ID-map 接口、状态与 s6 packaging | 独立 rootless 产品边界必须保留 | — | `packages/podman-rootless/` |
 | `podman6` | 📌 + 🩹 + 📦 本地 | 🟡 | 固定 6.1.0、去 systemd outputs、恢复静态 runc；packaging 与产品边界见 podman DESIGN.md | 分别回归编译修正；6.1.0 版本与 packaging 保留 | 2786a2a72088 | `packages/podman/DESIGN.md`、`packages/podman/podman6.nix` |
 | `podman6-rootless` | 📦 本地 | ❌ | per-user wrapper、宿主 ID-map 接口、状态与 s6 packaging | 独立 rootless 产品边界必须保留 | — | `packages/podman-rootless/` |
-| `postgresql` | 🩹 + 📦 本地 | 🟡 | `gccAsClang`、关 curl/gss、psql-only 边界 | 逐项删 workaround，保留 psql-only 输出 | 2786a2a72088 | `packages/postgresql/` |
+| `postgresql` | 🩹 + 📦 本地 | 🟡 | `gccAsClang`、关 curl/gss、psql-only 边界 | 逐项删 workaround，保留 psql-only 输出 | 23bf3288d87f | `packages/postgresql/` |
 | `prettier` | 📦 本地 | ❌ | JS 分发绑定 sibling Node runtime | sibling runtime packaging 必须保留 | — | `packages/nodejsPackages/prettier.nix` |
 | `protobuf3_20` | 📌 `24.05` | ❌ | unstable 已删除该版本，去 pin 静默产出空包 | 只能改指现存别名（改变版本语义），不属去 pin 回归 | 624af665418d | `packages/upstream.nix` |
 | `protobuf3_21` | 📌 `24.05` | ❌ | unstable 已改 throwing alias，去 pin eval 报错 | 只能改指现存别名（改变版本语义），不属去 pin 回归 | 624af665418d | `packages/upstream.nix` |
