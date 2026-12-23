@@ -584,6 +584,7 @@
 
   # llvm pkgs
   lld_18 = {
+    version = "26.05";
     platforms = [
       "x86_64-linux"
       "aarch64-linux"
@@ -614,6 +615,7 @@
     ];
   };
   "llvmPackages_18.clang-unwrapped" = {
+    version = "26.05";
     platforms = [
       "x86_64-linux"
       "aarch64-linux"

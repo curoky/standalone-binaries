@@ -2,6 +2,7 @@
   system,
   pkgs,
   pkgsStatic,
+  envs ? { },
 }:
 let
   inherit (pkgs) lib;
@@ -106,8 +107,8 @@ let
       llvmPackages = pkgsStatic.llvmPackages_22;
       inherit (pkgs) symlinkJoin;
     };
-    clang-tools-18 = mkClangTools {
-      llvmPackages = pkgsStatic.llvmPackages_18;
+    clang-tools-18 = (envs."26.05".pkgsStatic.callPackage ./clang-tools { }) {
+      llvmPackages = envs."26.05".pkgsStatic.llvmPackages_18;
       version = "18.0.0";
     };
     clang-tools-19 = mkClangTools {
