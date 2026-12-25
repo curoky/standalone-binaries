@@ -39,7 +39,7 @@ jobs:
           echo "Cache size before prune: $before" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Prune unreachable cache segments
-        run: '"$RUNNER_TEMP/bin/nixcache" prune --roots "$RUNNER_TEMP/roots.json" --snapshot-keep 2 --package-retain-days 2 --package-keep 2'
+        run: '"$RUNNER_TEMP/bin/nixcache" prune --roots "$RUNNER_TEMP/roots.json" --retain-days 7'
 
       - name: Report cache size after prune
         run: |

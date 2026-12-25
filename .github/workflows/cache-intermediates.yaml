@@ -28,9 +28,15 @@ env:
 jobs:
   select:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
       count: ${{ steps.select.outputs.count }}
+    env:
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v7
 
@@ -38,17 +44,43 @@ jobs:
         with:
           summarize: false
 
+      - uses: ./.github/actions/install-nixcache
+
       - name: Select intermediate outputs
         id: select
         run: |
           set -euo pipefail
           nix eval --accept-flake-config --json .#intermediates \
-            --apply 'builtins.mapAttrs (_: builtins.attrNames)' >intermediates.json
-          matrix=$(jq -c --slurpfile outputs intermediates.json \
-            '{include: [.platforms[] as $platform
-              | $outputs[0][$platform.system][] as $name
-              | {system: $platform.system, runner: $platform.runner, name: $name}]}' \
-            .github/release-platforms.json)
+            --apply 'builtins.mapAttrs (_: builtins.mapAttrs (_: drv: drv.outPath))' >intermediates.json
+          selected='[]'
+          while IFS=$'\t' read -r system runner; do
+            names=()
+            paths=()
+            while IFS=$'\t' read -r name path; do
+              [[ -n "$name" ]] || continue
+              names+=("$name")
+              paths+=("$path")
+            done < <(jq -r --arg system "$system" \
+              '(.[$system] // {}) | to_entries[] | [.key, .value] | @tsv' \
+              intermediates.json)
+            [[ "${#paths[@]}" -gt 0 ]] || continue
+            missing=$(nixcache probe --system "$system" --missing "${paths[@]}")
+            for i in "${!names[@]}"; do
+              name="${names[$i]}"
+              path="${paths[$i]}"
+              if grep -Fxq "$path" <<<"$missing"; then
+                echo "intermediate $system/$name: cache miss"
+                selected=$(jq -c \
+                  --arg system "$system" \
+                  --arg runner "$runner" \
+                  --arg name "$name" \
+                  '. + [{system: $system, runner: $runner, name: $name}]' <<<"$selected")
+              else
+                echo "intermediate $system/$name: cache hit"
+              fi
+            done
+          done < <(jq -r '.platforms[] | [.system, .runner] | @tsv' .github/release-platforms.json)
+          matrix=$(jq -cn --argjson include "$selected" '{include: $include}')
           echo "matrix=$matrix" >>"$GITHUB_OUTPUT"
           echo "count=$(jq '.include | length' <<<"$matrix")" >>"$GITHUB_OUTPUT"
           jq . <<<"$matrix"
@@ -78,17 +110,26 @@ jobs:
         run: |
           set -euo pipefail
           path=$(nix eval --accept-flake-config --raw ".#intermediates.${SYSTEM}.${INTERMEDIATE_NAME}.outPath")
-          if "$RUNNER_TEMP/bin/nixcache" probe "$path"; then
-            echo "intermediate $INTERMEDIATE_NAME: cache hit"
-            exit 0
-          else
-            status=$?
-            [[ "$status" == 1 ]] || exit "$status"
-          fi
           nix build --option extra-substituters "$NIXCACHE_SUBSTITUTER" \
             --no-link ".#intermediates.${SYSTEM}.${INTERMEDIATE_NAME}"
-          "$RUNNER_TEMP/bin/nixcache" push --key "intermediate/$INTERMEDIATE_NAME" "$path"
+          "$RUNNER_TEMP/bin/nixcache" push --cache "$NIXCACHE_STORE" "$path"
 
       - name: Dump Nix cache log
         if: always()
         run: sed 's/^/[nixcache] /' "$RUNNER_TEMP/nixcache.log" || true
+
+  compact:
+    needs: [select, cache]
+    if: ${{ always() && !cancelled() && needs.select.outputs.count != '0' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/install-nixcache
+      - name: Compact Nix cache deltas
+        run: nixcache compact
