@@ -14,7 +14,7 @@ on:
     - cron: '0 6 * * 0'
 
 concurrency:
-  group: nix-cache-lifecycle
+  group: prune-obsolete-images
   cancel-in-progress: false
 
 jobs:

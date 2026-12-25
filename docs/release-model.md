@@ -106,9 +106,9 @@ Eval 失败不删除。当前 roots 可达 closure 清除失联标记并保留�
 `--retain-days`（默认 7 天）宽限期后丢弃（宽限期内条目同时保护其传递依赖闭包），重建变更平台
 的 `base-<system>` 并统一删除未被引用的旧版本。具体 schema 见 Nixcache 文档。
 
-Build、中间输出缓存与 prune 共用 `nix-cache-lifecycle` concurrency group，`cancel-in-progress: false`，
-整次运行互斥，matrix 内并行。GitHub 不保证 pending run 按 FIFO 执行；本地上传或清理
-也须遵守单写者边界。
+Build、中间输出缓存与 Nix cache prune 共用 `nix-cache-lifecycle` concurrency group，
+`cancel-in-progress: false`，整次运行互斥，matrix 内并行。GitHub 不保证 pending run 按
+FIFO 执行；本地上传或清理也须遵守单写者边界。
 
 ## Tool artifact cleanup
 
@@ -117,6 +117,8 @@ Build、中间输出缓存与 prune 共用 `nix-cache-lifecycle` concurrency gro
 平台 suffix、且全部不在当前集合中的 package version。
 无 tag、非标准 tag、混有有效 tag 的 version 不属于候选。
 
+该 workflow 使用独立的 `prune-obsolete-images` concurrency group（`cancel-in-progress: false`），
+不读写 Nix cache，也不与 `build`、`cache intermediates` 竞争 `nix-cache-lifecycle` 排队名额。
 包定义、发布配置或 artifact 实现变化的 push、每周定时和手动触发都会执行删除，结果
 写入 summary。Eval、tag 集合生成或远端查询失败时停止；无 tag 版本由
 [无 tag 清理 workflow](../.github/workflows/_prune-ghcr-untagged-images.yaml) 清理。
