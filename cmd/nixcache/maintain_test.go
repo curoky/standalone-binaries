@@ -148,30 +148,28 @@ func TestCompactPreservesCrossPlatformSharedChunk(t *testing.T) {
 	if _, err := client.pushDelta(context.Background(), "x86_64-linux", map[string]cacheEntry{sharedH: shared, otherH: other}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := client.pushDelta(context.Background(), "aarch64-darwin", map[string]cacheEntry{sharedH: shared, strings.Repeat("d", 32): darwinOnly}); err != nil {
+	if err := compactCache(context.Background(), client, &fakeVersionStore{}, []string{"x86_64-linux"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := compactCache(context.Background(), client, &fakeVersionStore{}, cacheSystems); err != nil {
+	// Leave aarch64-darwin as an uncompacted active delta sharing the chunk for sharedH.
+	darwinDelta, err := client.pushDelta(context.Background(), "aarch64-darwin", map[string]cacheEntry{sharedH: shared, strings.Repeat("d", 32): darwinOnly})
+	if err != nil {
 		t.Fatal(err)
 	}
 	linuxBase, err := client.getCatalog(context.Background(), baseTag("x86_64-linux"), "x86_64-linux")
 	if err != nil {
 		t.Fatal(err)
 	}
-	darwinBase, err := client.getCatalog(context.Background(), baseTag("aarch64-darwin"), "aarch64-darwin")
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Find the chunk digest shared by both platforms.
+	// Find the chunk digest shared between linuxBase and darwinDelta.
 	var sharedChunk string
 	for _, d := range linuxBase.ChildDigests {
-		if slices.Contains(darwinBase.ChildDigests, d) {
+		if slices.Contains(darwinDelta.ChildDigests, d) {
 			sharedChunk = d.String()
 			break
 		}
 	}
 	if sharedChunk == "" {
-		t.Fatal("expected a shared NAR chunk manifest across platforms")
+		t.Fatal("expected a shared NAR chunk manifest between linux base and darwin delta")
 	}
 
 	// Compact ONLY x86_64-linux with a new entry replacing sharedH so x86_64-linux no longer uses sharedChunk.
@@ -195,13 +193,17 @@ func TestCompactPreservesCrossPlatformSharedChunk(t *testing.T) {
 
 func TestPruneMissingSinceGracePeriodAndReset(t *testing.T) {
 	client := testRegistryClient(t)
-	rootH, depH, recentH, staleH := strings.Repeat("a", 32), strings.Repeat("d", 32), strings.Repeat("g", 32), strings.Repeat("f", 32)
+	rootH, depH, recentH, graceDepH, staleH := strings.Repeat("a", 32), strings.Repeat("d", 32), strings.Repeat("g", 32), strings.Repeat("h", 32), strings.Repeat("f", 32)
 	root := testCacheEntry(t, rootH, "root", []byte("root"))
 	dep := testCacheEntry(t, depH, "dep", []byte("dep"))
 	root.NARInfo = strings.Replace(root.NARInfo, "References: \n", "References: "+strings.TrimPrefix(dep.StorePath, "/nix/store/")+"\n", 1)
 	root.NARInfo += "Provenance: opaque: value\n"
-	// Newly unreachable entry has zero MissingSince; must be marked and survive first prune.
+	// Newly unreachable parent references an expired dependency (graceDepH);
+	// grace closure protection must keep graceDepH alive while recentH is in grace.
 	newlyMissing := testCacheEntry(t, recentH, "recent", []byte("recent"))
+	graceDep := testCacheEntry(t, graceDepH, "grace-dep", []byte("grace-dep"))
+	graceDep.MissingSince = time.Now().UTC().Add(-10 * 24 * time.Hour)
+	newlyMissing.NARInfo = strings.Replace(newlyMissing.NARInfo, "References: \n", "References: "+strings.TrimPrefix(graceDep.StorePath, "/nix/store/")+"\n", 1)
 	// Already expired unreachable entry has MissingSince > 7d ago; must be dropped.
 	expired := testCacheEntry(t, staleH, "stale", []byte("stale"))
 	expired.MissingSince = time.Now().UTC().Add(-10 * 24 * time.Hour)
@@ -214,7 +216,7 @@ func TestPruneMissingSinceGracePeriodAndReset(t *testing.T) {
 	}
 
 	delta, err := client.pushDelta(context.Background(), "x86_64-linux", map[string]cacheEntry{
-		rootH: root, depH: dep, recentH: newlyMissing, staleH: expired,
+		rootH: root, depH: dep, recentH: newlyMissing, graceDepH: graceDep, staleH: expired,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -247,6 +249,9 @@ func TestPruneMissingSinceGracePeriodAndReset(t *testing.T) {
 	if got, ok := base.Entries[recentH]; !ok || got.MissingSince.IsZero() {
 		t.Fatalf("newly unreachable entry should be marked and kept during grace: %+v", got)
 	}
+	if _, ok := base.Entries[graceDepH]; !ok {
+		t.Fatal("dependency of within-grace entry was dropped, breaking restorability")
+	}
 	if _, ok := base.Entries[staleH]; ok {
 		t.Fatal("expired unreachable entry was not pruned")
 	}
@@ -257,12 +262,14 @@ func TestPruneMissingSinceGracePeriodAndReset(t *testing.T) {
 	// Re-running prune on an already-compacted base with no deltas or state changes
 	// must reuse the existing base without rewriting or deleting it.
 	cleanClient := testRegistryClient(t)
-	for _, body := range [][]byte{[]byte("root"), []byte("dep"), []byte("recent")} {
+	for _, body := range [][]byte{[]byte("root"), []byte("dep"), []byte("recent"), []byte("grace-dep")} {
 		if err := cleanClient.pushBlobIfAbsent(context.Background(), content.NewDescriptorFromBytes(narMediaType, body), body); err != nil {
 			t.Fatal(err)
 		}
 	}
-	cleanBase, err := cleanClient.publishCatalog(context.Background(), baseTag("x86_64-linux"), base.catalog)
+	cleanCatalog := base.catalog
+	cleanCatalog.Absorbed = nil
+	cleanBase, err := cleanClient.publishCatalog(context.Background(), baseTag("x86_64-linux"), cleanCatalog)
 	if err != nil {
 		t.Fatal(err)
 	}

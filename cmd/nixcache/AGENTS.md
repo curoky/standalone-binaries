@@ -14,6 +14,7 @@ store path（NAR 与 narinfo），Go 负责校验、OCI 上传、压缩合并和
 | --- | --- |
 | base catalog | 每平台唯一基线 tag `base-<system>`，由 `compact` / `prune` 原子更新 |
 | delta catalog | 并发无锁写入的不可变增量 tag `delta-<system>-<UTC时间>-<random>`，仅含缺失 path |
+| absorbed | 基线记录当前仓库中已被折叠的 delta tag 列表，防止部分删除失败时残留旧 delta 覆盖新基线 |
 | missingSince | 条目首次被 `prune` 发现不可达的 UTC 时间，用于计算 `--retain-days` 宽限期 |
 
 所有读写端直接从 GHCR 读取 `base-<system>` 和待合并的 `delta-<system>-*`，无需生成
@@ -43,7 +44,11 @@ Catalog metadata 层为 gzip 压缩 JSON，media type 为
   `layers[0]` 为 gzip catalog blob，其余层为按 digest 排序的 NAR blob；读端 2 次请求并校验每条 entry 均有匹配 NAR 层。
 - 去重 NAR 层数 > 1000 时（压缩基线），发布为 OCI Image Index：`manifests[0]`
   （`org.nixos.nixcache.role=catalog`）承载 gzip catalog blob，`manifests[1..K]`
-  （`org.nixos.nixcache.role=chunk`）每片最多 1000 个 NAR descriptor；读端只需 3 次请求。
+  （`org.nixos.nixcache.role=chunk`）每片最多 1000 个 NAR descriptor；读端并行拉取并校验所有 chunk
+  manifest，确保每条 entry 均被真实 chunk 的 NAR descriptor 固定。
+
+`loadSnapshot` 读取过程中若已列举的 `base` 或未吸收 `delta` 发生 404（例如并发 `compact` 切换代际），
+不静默跳过，而是从 `tags/list` 重新加载整份一致代际快照（最多 3 次）。
 
 读取阶段 fail-closed 校验 media type、system、createdAt、store hash、narinfo（保留
 `Provenance` 原文）、NAR URL、digest 与 size；manifest 与 catalog 正文先由 ORAS 校验
@@ -52,9 +57,10 @@ size/digest，解压前后上限均为 64 MiB。
 ## Commands
 
 `push [--cache <url>] <store-path>...` 先通过 `nix path-info -r` 计算完整 closure 并筛出
-缓存缺失 path：指定 `--cache` 时直接向本地 `serve` 发送 loopback `HEAD /*.narinfo`（零 GHCR
-metadata 读取）；未指定时直接加载 GHCR 索引。全部命中时直接退出；仅对缺失 path 执行
-`nix copy --no-recursive`，有限并发上传新增 NAR，发布单个 `delta-<system>-*`。
+缓存缺失 path：指定 `--cache` 时向本地 `serve` 发送 loopback `GET /*.narinfo` 校验并获取已缓存
+narinfo（零 GHCR metadata 读取）；未指定时直接加载 GHCR 索引。全部命中时直接退出；否则先用
+已缓存依赖的 `.narinfo` 预填临时目录，再仅对缺失 path 执行 `nix copy --no-recursive`，有限并发
+上传新增 NAR，发布单个 `delta-<system>-*`。
 `NIX_SIGNING_KEY_FILE` 传给 Nix。
 
 `serve [--host <host>] [--port <port>] [--refresh <duration>]` 默认监听 `127.0.0.1:37515`。支持 IPv6
@@ -90,7 +96,7 @@ http://127.0.0.1:37515?trusted=true
 
 `compact [--system <system>]` 将待合并的 `delta-<system>-*` 折叠进 `base-<system>`
 （省略 `--system` 时处理全部三个平台；无待合并 delta 的平台跳过）。原子发布新基线后，
-同时检查未 compact 平台的活跃 `base-*` 保护跨平台共享的 NAR chunk manifest，再通过
+同时检查未 compact 平台的活跃 `base-*` 与全部活跃 `delta-*` 保护跨平台共享的 NAR chunk manifest，再通过
 GitHub Packages REST API 按“先父 index/manifest、后未引用子 chunk manifest”的顺序删除
 被替代的版本（全平台 compact 时一并清理残留的孤儿 untagged 版本）。在 `build.yaml` 与
 `cache-intermediates.yaml` 尾部自动运行，保持 tag 数量有界。
@@ -108,7 +114,8 @@ master，全平台 eval 失败不执行删除。
 1. 加载三平台全部 `base-*` 与 `delta-*`，合并为平台条目表后按 `gcRoots` 与 narinfo
    `References` 遍历可达 closure；未缓存的 root 只报告，已有 root 的传递引用缺失则停止。
 2. 可达条目清除 `missingSince` 并保留；不可达条目首次发现时记录 `missingSince = now`
-   并保留，满 `--retain-days`（默认 7 天；`0` 表示立即清理）后丢弃。
+   并保留，满 `--retain-days`（默认 7 天；`0` 表示立即清理）后丢弃；所有处于宽限期内的条目
+   同时作为保留根，递归保护其完整传递依赖闭包，确保基线中任何可查条目均 100% 可恢复。
 3. 仅对有 delta、标记变更或条目丢弃的非空平台原子发布新的 `base-<system>`（无变更平台复用
    原基线），汇总三平台所有存活 manifest/index/chunk digest 作为保留集合，随后先删被替代或
    带 tag 的旧版本，再删其余未被引用的 untagged 子 manifest。`--dry-run` 只读校验。

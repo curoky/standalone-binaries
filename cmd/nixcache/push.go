@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"maps"
 	"net/http"
@@ -33,14 +34,17 @@ func pushPaths(ctx context.Context, client *registryClient, system, localCacheUR
 	if err != nil {
 		return err
 	}
-	var missing []string
+	var (
+		missing        []string
+		cachedNARInfos map[string]string
+	)
 	if localCacheURL != "" {
-		missing, err = missingClosurePathsFromHTTP(ctx, http.DefaultClient, localCacheURL, closure)
+		missing, cachedNARInfos, err = partitionClosureFromHTTP(ctx, http.DefaultClient, localCacheURL, closure)
 	} else {
 		var snap *cacheSnapshot
 		snap, err = client.loadSnapshot(ctx, system)
 		if err == nil {
-			missing, err = missingClosurePaths(closure, snap.entries)
+			missing, cachedNARInfos, err = partitionClosure(closure, snap.entries)
 		}
 	}
 	if err != nil {
@@ -59,6 +63,15 @@ func pushPaths(ctx context.Context, client *registryClient, system, localCacheUR
 	}
 	defer func() { _ = os.RemoveAll(cacheDir) }()
 
+	// Pre-populate already-cached closure narinfo files so `nix copy --no-recursive`
+	// sees all transitive references in the destination file cache without
+	// re-exporting or duplicating already-cached NAR payloads.
+	for hash, raw := range cachedNARInfos {
+		if err := os.WriteFile(filepath.Join(cacheDir, hash+narInfoSuffix), []byte(raw), 0o644); err != nil {
+			return fmt.Errorf("seed cached narinfo %s: %w", hash, err)
+		}
+	}
+
 	query := url.Values{
 		"compression":          {"zstd"},
 		"parallel-compression": {"true"},
@@ -74,7 +87,15 @@ func pushPaths(ctx context.Context, client *registryClient, system, localCacheUR
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("nix copy: %w", err)
 	}
-	entries, err := readLocalCache(cacheDir)
+	missingHashes := make(map[string]struct{}, len(missing))
+	for _, p := range missing {
+		hash, err := storeHash(p)
+		if err != nil {
+			return err
+		}
+		missingHashes[hash] = struct{}{}
+	}
+	entries, err := readLocalCache(cacheDir, missingHashes)
 	if err != nil {
 		return err
 	}
@@ -109,63 +130,94 @@ func closurePaths(ctx context.Context, storePaths []string) ([]string, error) {
 	return paths, nil
 }
 
-func missingClosurePaths(closure []string, existing map[string]cacheEntry) ([]string, error) {
+func partitionClosure(closure []string, existing map[string]cacheEntry) ([]string, map[string]string, error) {
 	var missing []string
+	cached := make(map[string]string)
 	for _, p := range closure {
 		hash, err := storeHash(p)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if entry, ok := existing[hash]; ok && entry.StorePath == p {
+			cached[hash] = entry.NARInfo
 			continue
 		}
 		missing = append(missing, p)
 	}
-	return missing, nil
+	return missing, cached, nil
 }
 
-func missingClosurePathsFromHTTP(ctx context.Context, httpClient *http.Client, baseURL string, closure []string) ([]string, error) {
+func partitionClosureFromHTTP(ctx context.Context, httpClient *http.Client, baseURL string, closure []string) ([]string, map[string]string, error) {
 	endpoint, err := url.Parse(baseURL)
 	if err != nil {
-		return nil, fmt.Errorf("parse cache URL: %w", err)
+		return nil, nil, fmt.Errorf("parse cache URL: %w", err)
 	}
 	var missing []string
+	cached := make(map[string]string)
+	const maxNarInfoSize = 1 << 20
 	for _, p := range closure {
 		hash, err := storeHash(p)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		u := *endpoint
 		u.Path = path.Join(u.Path, hash+narInfoSuffix)
 		u.RawQuery = ""
 		u.Fragment = ""
-		req, err := http.NewRequestWithContext(ctx, http.MethodHead, u.String(), nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		resp, err := httpClient.Do(req)
 		if err != nil {
-			return nil, fmt.Errorf("query local cache for %s: %w", p, err)
+			return nil, nil, fmt.Errorf("query local cache for %s: %w", p, err)
 		}
-		_ = resp.Body.Close()
 		switch resp.StatusCode {
 		case http.StatusOK:
+			body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxNarInfoSize+1))
+			_ = resp.Body.Close()
+			if readErr != nil {
+				return nil, nil, fmt.Errorf("read local narinfo for %s: %w", p, readErr)
+			}
+			if len(body) > maxNarInfoSize {
+				return nil, nil, fmt.Errorf("local narinfo for %s exceeds size limit", p)
+			}
+			raw := string(body)
+			info, parseErr := parseNarInfo(raw)
+			if parseErr != nil {
+				return nil, nil, fmt.Errorf("parse local narinfo for %s: %w", p, parseErr)
+			}
+			if checkErr := info.Check(); checkErr != nil {
+				return nil, nil, fmt.Errorf("validate local narinfo for %s: %w", p, checkErr)
+			}
+			if info.StorePath != p {
+				return nil, nil, fmt.Errorf("local cache returned StorePath %q for %q", info.StorePath, p)
+			}
+			cached[hash] = raw
 		case http.StatusNotFound:
+			_ = resp.Body.Close()
 			missing = append(missing, p)
 		default:
-			return nil, fmt.Errorf("query local cache for %s: unexpected status %s", p, resp.Status)
+			_ = resp.Body.Close()
+			return nil, nil, fmt.Errorf("query local cache for %s: unexpected status %s", p, resp.Status)
 		}
 	}
-	return missing, nil
+	return missing, cached, nil
 }
 
-func readLocalCache(cacheDir string) (map[string]cacheEntry, error) {
+func readLocalCache(cacheDir string, onlyHashes map[string]struct{}) (map[string]cacheEntry, error) {
 	files, err := filepath.Glob(filepath.Join(cacheDir, "*"+narInfoSuffix))
 	if err != nil {
 		return nil, err
 	}
 	entries := make(map[string]cacheEntry, len(files))
 	for _, file := range files {
+		if onlyHashes != nil {
+			fileHash := strings.TrimSuffix(filepath.Base(file), narInfoSuffix)
+			if _, wanted := onlyHashes[fileHash]; !wanted {
+				continue
+			}
+		}
 		body, err := os.ReadFile(file)
 		if err != nil {
 			return nil, err
@@ -199,6 +251,9 @@ func readLocalCache(cacheDir string) (map[string]cacheEntry, error) {
 	}
 	if len(entries) == 0 {
 		return nil, fmt.Errorf("nix copy produced no narinfo files")
+	}
+	if onlyHashes != nil && len(entries) != len(onlyHashes) {
+		return nil, fmt.Errorf("nix copy exported %d of %d expected path(s)", len(entries), len(onlyHashes))
 	}
 	return entries, nil
 }

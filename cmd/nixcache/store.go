@@ -51,6 +51,7 @@ const (
 
 	registryTimeout         = 30 * time.Second
 	registryTimeoutAttempts = 3
+	snapshotLoadAttempts    = 3
 	loadConcurrency         = 16
 	maxMetadataSize         = 64 << 20
 )
@@ -83,6 +84,7 @@ type cacheEntry struct {
 type catalog struct {
 	System    string                `json:"system"`
 	CreatedAt time.Time             `json:"createdAt"`
+	Absorbed  []string              `json:"absorbed,omitempty"`
 	Entries   map[string]cacheEntry `json:"entries"`
 }
 
@@ -259,18 +261,26 @@ func (client *registryClient) loadSystemCatalogs(ctx context.Context, tags []str
 	var base *catalogRef
 	if slices.Contains(tags, baseTag(system)) {
 		ref, err := client.getCatalog(ctx, baseTag(system), system)
-		if errors.Is(err, errdef.ErrNotFound) {
-			log.Printf("base %s disappeared while loading, skipping", baseTag(system))
-		} else if err != nil {
+		if err != nil {
 			return nil, nil, fmt.Errorf("load %s: %w", baseTag(system), err)
-		} else {
-			base = &ref
+		}
+		base = &ref
+	}
+
+	absorbed := make(map[string]bool)
+	if base != nil {
+		for _, tag := range base.Absorbed {
+			absorbed[tag] = true
 		}
 	}
 
-	dTags := deltaTags(tags, system)
+	var dTags []string
+	for _, tag := range deltaTags(tags, system) {
+		if !absorbed[tag] {
+			dTags = append(dTags, tag)
+		}
+	}
 	items := make([]catalogRef, len(dTags))
-	missing := make([]bool, len(dTags))
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.SetLimit(loadConcurrency)
 	for i, tag := range dTags {
@@ -279,11 +289,6 @@ func (client *registryClient) loadSystemCatalogs(ctx context.Context, tags []str
 				return err
 			}
 			ref, err := client.getCatalog(groupCtx, tag, system)
-			if errors.Is(err, errdef.ErrNotFound) {
-				missing[i] = true
-				log.Printf("delta %s disappeared while loading, skipping", tag)
-				return nil
-			}
 			if err != nil {
 				return fmt.Errorf("load %s: %w", tag, err)
 			}
@@ -294,24 +299,29 @@ func (client *registryClient) loadSystemCatalogs(ctx context.Context, tags []str
 	if err := group.Wait(); err != nil {
 		return nil, nil, err
 	}
-	deltas := items[:0]
-	for i, item := range items {
-		if !missing[i] {
-			deltas = append(deltas, item)
-		}
-	}
-	slices.SortFunc(deltas, compareCatalogs)
-	return base, deltas, nil
+	slices.SortFunc(items, compareCatalogs)
+	return base, items, nil
 }
 
 func (client *registryClient) loadSnapshot(ctx context.Context, system string) (*cacheSnapshot, error) {
 	started := time.Now()
-	tags, err := client.repositoryTags(ctx)
-	if err != nil {
-		return nil, err
-	}
-	base, deltas, err := client.loadSystemCatalogs(ctx, tags, system)
-	if err != nil {
+	var (
+		base   *catalogRef
+		deltas []catalogRef
+	)
+	for attempt := 1; ; attempt++ {
+		tags, err := client.repositoryTags(ctx)
+		if err != nil {
+			return nil, err
+		}
+		base, deltas, err = client.loadSystemCatalogs(ctx, tags, system)
+		if err == nil {
+			break
+		}
+		if errors.Is(err, errdef.ErrNotFound) && attempt < snapshotLoadAttempts {
+			log.Printf("cache %s changed while loading (%v), retrying (%d/%d)", system, err, attempt+1, snapshotLoadAttempts)
+			continue
+		}
 		return nil, err
 	}
 	snap, err := mergeCatalogs(base, deltas)
@@ -539,7 +549,40 @@ func (client *registryClient) parseCatalogEnvelope(ctx context.Context, mediaTyp
 		if len(catManifest.Layers) != 1 || catManifest.Layers[0].MediaType != catalogMediaType {
 			return ocispec.Descriptor{}, nil, nil, fmt.Errorf("invalid catalog manifest layers")
 		}
-		return catManifest.Layers[0], children, nil, nil
+		chunkManifests := make([]ocispec.Manifest, len(index.Manifests)-1)
+		group, groupCtx := errgroup.WithContext(ctx)
+		group.SetLimit(loadConcurrency)
+		for i := 1; i < len(index.Manifests); i++ {
+			idx := i - 1
+			ref := index.Manifests[i].Digest.String()
+			group.Go(func() error {
+				_, m, err := client.fetchManifest(groupCtx, ref)
+				if err != nil {
+					return fmt.Errorf("fetch NAR chunk manifest %s: %w", ref, err)
+				}
+				if len(m.Layers) == 0 {
+					return fmt.Errorf("NAR chunk manifest %s has no layers", ref)
+				}
+				chunkManifests[idx] = m
+				return nil
+			})
+		}
+		if err := group.Wait(); err != nil {
+			return ocispec.Descriptor{}, nil, nil, err
+		}
+		pinned := make(map[digest.Digest]int64)
+		for _, cm := range chunkManifests {
+			for _, layer := range cm.Layers {
+				if layer.MediaType != narMediaType || layer.Digest.Validate() != nil || layer.Digest.Algorithm() != digest.SHA256 || layer.Size <= 0 {
+					return ocispec.Descriptor{}, nil, nil, fmt.Errorf("invalid NAR layer descriptor %s (%d)", layer.Digest, layer.Size)
+				}
+				if prev, ok := pinned[layer.Digest]; ok && prev != layer.Size {
+					return ocispec.Descriptor{}, nil, nil, fmt.Errorf("conflicting size for NAR layer %s", layer.Digest)
+				}
+				pinned[layer.Digest] = layer.Size
+			}
+		}
+		return catManifest.Layers[0], children, pinned, nil
 
 	default:
 		return ocispec.Descriptor{}, nil, nil, fmt.Errorf("unexpected catalog media type %q", mediaType)
