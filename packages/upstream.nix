@@ -106,6 +106,14 @@
   qpdf = {
     output = [ "bin" ];
   };
+  # nixpkgs#586590 已修复静态 IDN/t_acl 与交叉测试；unstable 包含修复并通过回归后去掉 channel pin。
+  rsync = {
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
+    version = "master";
+  };
   sqlite = {
     output = [ "bin" ];
   };

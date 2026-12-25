@@ -42,7 +42,6 @@ let
       );
       expected = [
         "nil"
-        "rsync"
       ];
     };
     testDisjointSources = {

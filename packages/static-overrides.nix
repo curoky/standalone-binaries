@@ -1,4 +1,4 @@
-# 公共 Go/Haskell builder 与 Darwin tzdata 接线；其余 producer 使用消费方局部 scope。
+# 公共 Go/Haskell builder 接线；其余 producer 使用消费方局部 scope。
 # 各项限制为对应 static target，避免修改 buildPackages。
 {
   goBuildPkgs,
@@ -12,5 +12,4 @@ final: prev:
   haskellPackages = import ./regression/haskell-static-compiler {
     haskellPackages = prev.haskellPackages;
   };
-  tzdata = import ./regression/tzdata { tzdata = prev.tzdata; };
 }

@@ -14,8 +14,6 @@ let
   gpgme = pkgsStatic.callPackage ./regression/gpgme { };
   aardvark-dns = pkgsStatic.callPackage ./regression/aardvark-dns { };
   nil = pkgsStatic.callPackage ./regression/nil { };
-  fixRsync = pkgsStatic.callPackage ./regression/rsync { };
-  rsync = fixRsync pkgsStatic.rsync;
   pkgsWithGraphite2 = import ./regression/graphite2 {
     inherit pkgsStatic;
     nativePkgs = pkgs;
@@ -76,7 +74,6 @@ let
     poppler = pkgsWithGraphite2.callPackage ./poppler { };
     pkgconf = pkgsStatic.callPackage ./pkgconf { };
     postgresql = pkgsStatic.callPackage ./postgresql { };
-    inherit rsync;
     protobuf_3_9_2 = pkgsStatic.callPackage ./protobuf/3_9_2 { };
     radare2 = pkgsStatic.callPackage ./radare2 { };
     rizin = pkgsStatic.callPackage ./rizin {
@@ -222,12 +219,11 @@ let
     poppler = pkgsWithGraphite2.callPackage ./poppler { };
     postgresql = pkgsStatic.callPackage ./postgresql/darwin.nix { };
     pkgconf = pkgsStatic.callPackage ./pkgconf { };
-    rsync = fixRsync (
-      pkgsStatic.callPackage ./rsync/darwin.nix {
-        inherit (pkgs) libiconv;
-        nativePkgs = pkgs;
-      }
-    );
+    # nixpkgs#586590 已在 master 修复静态 IDN/t_acl；unstable 包含后切回默认 pkgsStatic。
+    rsync = envs.master.pkgsStatic.callPackage ./rsync/darwin.nix {
+      inherit (envs.master.pkgs) libiconv;
+      nativePkgs = envs.master.pkgs;
+    };
     smartmontools = pkgsStatic.callPackage ./smartmontools/darwin.nix { nativePkgs = pkgs; };
     tesseract = pkgsStatic.callPackage ./tesseract/darwin.nix {
       darwinLibiconv = pkgsStatic.darwin.libiconv.dev;
@@ -254,7 +250,7 @@ let
   };
 in
 if system == "aarch64-linux" then
-  { inherit nil rsync; }
+  { inherit nil; }
 else
   mergePackageSets system {
     inherit common;

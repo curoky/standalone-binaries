@@ -100,7 +100,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `radare2` | 📦 本地 | ❌ | stock 编译通过，但 baked prefix 使搬迁后类型库缺失；相对 wrapper 设置原生 `R2_PREFIX` | 上游按 executable 相对定位 SDB 数据后再评估包装 | — | `packages/radare2/` |
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
 | `rizin` | 🩹 + 📦 本地 | 🟡 | native Python/Perl/CC、wrap 与 libdemangle 静态构建修正；恢复上游 portable 路径和相对 Meson 目录，x86.as 使用包内静态 GNU assembler | 上游逐项补齐后删除构建修正；保留资源和 helper portability | 2786a2a72088 | `packages/rizin/` |
-| `rsync` | 🩹 共享 | 🟡 | 静态 IDN 探测补 libunistring；t_acl 补 snprintf fallback；静态 ELF 不支持 LD_PRELOAD，未映射 GID 时仅排除依赖该 GID 的 checks | 上游静态 IDN、ACL 链接和测试前提检测分别修复后逐项移除 | 23bf3288d87f | `packages/regression/rsync/` |
+| `rsync` | 📌 `master` | ✅ | unstable 尚未包含 nixpkgs#586590 的静态 IDN/t_acl 与交叉测试修复；两个 Linux 架构临时选择 stock master，保留 ACL/xattr/IDN 与全部上游 checks | unstable 包含修复且两个 Linux 架构完整 artifact、搬迁运行通过后去 pin | 23bf3288d87f | `packages/upstream.nix`, `flake.lock` |
 | `s6` | 🩹 本地 | 🟡 | 去 baked prefix patch | 输出无 store 路径 | 23bf3288d87f | `packages/s6Packages/s6.nix` |
 | `s6-linux-init` | 🩹 + 📦 本地 | 🟡 | 去 baked prefix patch + symlinkJoin | 产物与生成脚本无 store 路径 | 2786a2a72088 | `packages/s6Packages/s6-linux-init.nix` |
 | `s6-rc` | 🩹 本地 | 🟡 | 去 baked prefix patch | 产物与生成服务无 store 路径 | 2786a2a72088 | `packages/s6Packages/s6-rc.nix` |

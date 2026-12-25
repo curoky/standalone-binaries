@@ -53,13 +53,12 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `rclone` | 📦 native selection | ✅ | Darwin native；保留三项 Go 资源 store 引用 | 资源路径 portable 后关闭；resolver 独立回归 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go`, `docs/package-strategies/go.md` |
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
 | `rizin` | ⏸️ 停用 darwin | ❌ | 产品不要求 macOS 支持；仅在 Linux 包集合接入 | 产品边界，不作为上游回归目标 | — | `packages/default.nix` |
-| `rsync` | 🩹 + 📦 本地 | 🟡 | 复用静态 IDN 与 ACL 链接修正；preBuild 与 partial retry test 需要 native Python/CC；libiconv 指系统库 | 静态探测与测试链接见 Linux 回归表；stock 正确选择 native 工具后删工具修正，保留系统 iconv ABI | c555305170f8（IDN） | `packages/rsync/darwin.nix`、`packages/regression/rsync/` |
+| `rsync` | 📌 `master` + 🩹 + 📦 本地 | 🟡 | 静态 IDN/t_acl 修复暂取自 master（nixpkgs#586590）；preBuild 与 partial retry test 仍需 native Python/CC；libiconv 指系统库 | unstable 包含 #586590 后切回默认 channel；stock 正确选择 native 工具后删工具修正，保留系统 iconv ABI | c555305170f8（IDN） | `packages/rsync/darwin.nix`、`packages/default.nix` |
 | `shared-mime-info` (imagemagick 内部) | 🩹 内部依赖 | ✅ | `fetchFromGitLab` 解包源码导入 Darwin store 时，`calc.sct` 测试样本被系统拒绝读取；改用相同上游归档作为 flat fixed-output source | stock native/static `shared-mime-info` 源码可导入 store，且 ImageMagick 完整 artifact 通过后删除 source override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
 | `smartmontools` | 🩹 本地 | 🟡 | 关外部 drive DB + native autoreconfHook/hostname（避 static Perl） | static Perl 修复后删 build-tool override；CLI 配置保留 | dc5d91f84032 | `packages/smartmontools/darwin.nix` |
 | `supercronic` | 📦 native selection | ✅ | native；resolver 由 artifact 修正 | `pkgsStatic` 可构建并 portable 后恢复默认 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go` |
 | `tesseract` | 🩹 + 📦 本地 | 🟡 | 去 training-only Pango 避免 static GLib 配置失败；同时链接 GNU/Apple iconv ABI 时仅隐藏 Apple archive 内重复的 `__libiconv_version`；相对路径 runtime 内置 `tessdata_best` 的 `eng`/`chi_sim`/`chi_tra`/`osd`，其他模型由外部 `TESSDATA_PREFIX` 提供 | static GLib/Pango 可构建且 iconv ABI 冲突消失后删 override；保留 Darwin runtime packaging | e12c65a91594 | `packages/tesseract/darwin.nix` |
 | `tmux-plugins` | 📦 本地 | ❌ | 独立发布 `.tmux.conf` 数据 | 数据 bundle 是产品 | — | `packages/tmux-plugins/` |
-| `tzdata` | 🩹 公共 package-set override | ✅ | now.ck 用墙上时钟校验发布时的 zonenow.tab，DST 切换后组会合并；sourceRoot 为 `.` 时，并行构建还会使 Nix 把生成的 `.attrs` 文件时间误作 SOURCE_DATE_EPOCH；从源码 `version` 的 mtime 固定检查时刻，保留全部 checks | stock 稳定地用源码发布时间运行 now.ck，TZ 数据、JQ、Starship 与 PostgreSQL 的完整 artifact 验证通过后删除 | f4a03c008967 | `packages/regression/tzdata/`, `packages/static-overrides.nix` |
 | `vim` | 📦 本地 | ❌ | wrapper 相对设置 `VIMRUNTIME` | 可搬运 runtime 定位必须保留 | — | `packages/vim/` |
 | `vim-plugins` | 📦 本地 | ❌ | 聚合固定 Vim plugins | plugin bundle 是产品 | — | `packages/vim-plugins/` |
 | `wget` | 🩹 + 📦 本地 | 🟡 | native Perl build tool override + CA wrapper | upstream 正确选择 native Perl 后删工具 override；保留 CA packaging | — | `packages/wget/` |
