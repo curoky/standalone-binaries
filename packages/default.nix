@@ -35,7 +35,6 @@ let
     autoconf = pkgsStatic.callPackage ./autoconf { };
     automake = pkgsStatic.callPackage ./automake { };
     curl = pkgsStatic.callPackage ./curl { };
-    eza-ls = pkgsStatic.callPackage ./eza-ls { };
     file = pkgsStatic.callPackage ./file { };
     ghostscript = pkgsStatic.callPackage ./regression/ghostscript { };
     libtool = pkgsStatic.callPackage ./libtool { };
@@ -51,9 +50,6 @@ let
   };
 
   linux = rec {
-    # Prebuilt glibc-dynamic exception.
-    nsight-systems = pkgsStatic.callPackage ./nsight-systems { };
-
     # C / autotools.
     atop = pkgsStatic.callPackage ./atop { };
     busybox = pkgsStatic.callPackage ./busybox { };
@@ -87,7 +83,6 @@ let
 
     # Rust.
     atuin = pkgsStatic.callPackage ./regression/atuin { nativePkgs = pkgs; };
-    codex = pkgsStatic.callPackage ./codex { };
     mise = pkgsStatic.callPackage ./mise { };
     pnpm = pkgsStatic.callPackage ./regression/pnpm/linux.nix { };
 
@@ -192,23 +187,6 @@ let
     };
     podman5-rootless = pkgsStatic.callPackage ./podman-rootless { podman = podman5; };
     podman6-rootless = pkgsStatic.callPackage ./podman-rootless { podman = podman6; };
-
-    # Node.js runtime and sibling-runtime tools.
-    nodejs-slim24 = pkgsStatic.callPackage ./nodejsPackages/nodejs/24.nix { };
-    nodejs-slim26 = pkgsStatic.callPackage ./nodejsPackages/nodejs/26.nix { };
-    prettier = pkgsStatic.callPackage ./nodejsPackages/prettier.nix {
-      inherit nodejs-slim26;
-      inherit (pkgs) prettier;
-    };
-    markdownlint-cli2 = pkgsStatic.callPackage ./nodejsPackages/markdownlint-cli2.nix {
-      inherit nodejs-slim26;
-      inherit (pkgs) markdownlint-cli2;
-    };
-    opencommit = pkgsStatic.callPackage ./nodejsPackages/opencommit.nix {
-      inherit nodejs-slim26;
-      inherit (pkgs) opencommit;
-    };
-
   };
 
   darwin = {

@@ -11,8 +11,8 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 
 通用 builder 和 artifact 处理不逐包标记；包专属 producer scope 按消费方标记。
 同级 runtime 需要分别安装，见
-[安装说明](../cmd/binman/USAGE.md)。`nsight-systems` 使用宿主 glibc；Darwin Rclone
-有已知资源路径缺口，详见[产物边界](package-strategies/special-cases.md)。
+[安装说明](../cmd/binman/USAGE.md)。Darwin Rclone 有已知资源路径缺口，
+详见[产物边界](package-strategies/special-cases.md)。
 `biome` 的普通 format/lint/check 和 daemon 不需要 Node.js 或 Git；`--changed` / `--staged`
 需要另装 Git，并确保 `git` 在 `PATH` 中。
 `gnupg` 使用上游 `gnupgMinimal`，仅附带 `gpg`，不附带 `gpg-agent`、`pinentry` 或
@@ -48,7 +48,6 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `cmake` | ✅ | ✅ | — |
 | `cmake_3_27_9` | 🩹 | — | — |
 | `cmake_4_1_2` | 🩹 | — | — |
-| `codex` | 🩹 | — | — |
 | `connect` | ✅ | ✅ | ✅ |
 | `coreutils` | ✅ | — | ✅ |
 | `croc` | ✅ | ✅ | ✅ |
@@ -62,7 +61,6 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `dprint` | ✅ | ✅ | ✅ |
 | `exiftool` | 🩹 | — | 🩹 |
 | `eza` | ✅ | — | ✅ |
-| `eza-ls` | 🩹 | — | 🩹 |
 | `fd` | ✅ | ✅ | ✅ |
 | `ffmpeg` | 🩹 | — | 🩹 |
 | `file` | 🩹 | — | 🩹 |
@@ -226,19 +224,13 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `lld_21` | ✅ | ✅ |
 | `lld_22` | ✅ | ✅ |
 | `lsb-release` | ✅ | ✅ |
-| `markdownlint-cli2` | 🩹 | — |
 | `monit` | 🩹 | — |
 | `nettools` | ✅ | ✅ |
-| `nodejs-slim24` | 🩹 | — |
-| `nodejs-slim26` | 🩹 | — |
-| `nsight-systems` | 🩹 | — |
 | `numactl` | ✅ | ✅ |
-| `opencommit` | 🩹 | — |
 | `podman5` | 🩹 | — |
 | `podman5-rootless` | 🩹 | — |
 | `podman6` | 🩹 | — |
 | `podman6-rootless` | 🩹 | — |
-| `prettier` | 🩹 | — |
 | `procps` | ✅ | ✅ |
 | `protobuf_23` | ✅ 📌 | ✅ 📌 |
 | `protobuf_24` | ✅ 📌 | ✅ 📌 |

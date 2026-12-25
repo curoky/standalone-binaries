@@ -13,8 +13,10 @@
 
 ## Dynamic libraries
 
-Linux 只有 `nsight-systems` 允许 NVIDIA 的 glibc 动态发行物；interpreter 和 rpath 使用
-宿主 ABI 路径，仍不得依赖 Nix store。例外在 `lib/make-artifacts.nix` 接入。
+当前没有活跃的 Linux 动态 ELF 包；唯一曾获批准的 glibc 动态例外 `nsight-systems`
+已归档于 `packages/archived/nsight-systems/`。`lib/make-artifacts.nix` 保留对
+`nsight-systems` 的定向判定以保持其余包的 artifact store path 不变，该判定不对其他包生效；
+若恢复该包，仍须满足使用宿主 ABI 路径且不依赖 Nix store 的边界。
 
 macOS 系统库只允许 `/usr/lib` 和 `/System/Library/Frameworks`。非系统依赖优先静态
 链接；需要携带 dylib 时，install name 与 load command 使用 `@loader_path` 或
@@ -28,7 +30,6 @@ Darwin arm64 Go/CGO 的特定 `libresolv.9.dylib` 路径由
 ## Host dependencies
 
 - Darwin `git-filter-repo` 和 `netron` 使用宿主 `python3`。
-- `eza-ls` 允许调用 `/bin/ls`。
 - Java 工具使用外部 `JAVA_HOME`，见 [Java](java.md)。
 - Podman 的服务、内核和宿主权限接口分别见
   [rootful](../../packages/podman/DESIGN.md) 与 [rootless](../../packages/podman-rootless/DESIGN.md)。
