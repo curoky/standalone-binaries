@@ -1,0 +1,67 @@
+# Standalone repository maintenance. Copy this file into .github/workflows/.
+# Scheduled runs delete completed runs older than 30 days; manual runs preview by default.
+name: 'Maintenance: Prune Actions Workflow Runs'
+
+on:
+  schedule:
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+    inputs:
+      retention_days:
+        description: Keep completed runs for this many days
+        type: number
+        default: 30
+      apply:
+        description: Delete the selected runs instead of previewing
+        type: boolean
+        default: false
+
+concurrency:
+  group: prune-actions-workflow-runs
+  cancel-in-progress: false
+
+jobs:
+  prune-completed-runs:
+    name: Prune expired completed workflow runs
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RETENTION_DAYS: ${{ github.event_name == 'schedule' && '30' || inputs.retention_days }}
+      APPLY: ${{ github.event_name == 'schedule' || inputs.apply == true }}
+    steps:
+      - name: Select and prune completed runs
+        shell: bash
+        run: |
+          if [[ ! "$RETENTION_DAYS" =~ ^[1-9][0-9]*$ ]]; then
+            printf 'Retention days must be a positive integer.\n' >&2
+            exit 1
+          fi
+
+          cutoff="$(date -u -d "$RETENTION_DAYS days ago" '+%Y-%m-%dT%H:%M:%SZ')"
+          runs="$(mktemp)"
+          trap 'rm -f "$runs"' EXIT
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs"
+
+          # Snapshot IDs before deleting so pagination does not skip shifted results.
+          gh api --paginate "$endpoint?per_page=100" \
+            --jq ".workflow_runs[] | select(.status == \"completed\" and .created_at < \"$cutoff\") | .id" >"$runs"
+
+          deleted=0
+          failed=0
+          while IFS= read -r id; do
+            if [[ "$APPLY" != true ]]; then
+              printf 'Would delete run %s\n' "$id"
+            elif gh api --method DELETE "$endpoint/$id" >/dev/null; then
+              printf 'Deleted run %s\n' "$id"
+              deleted=$((deleted + 1))
+            else
+              printf 'Failed to delete run %s\n' "$id" >&2
+              failed=$((failed + 1))
+            fi
+          done <"$runs"
+
+          printf 'Cutoff: %s | Apply: %s | Candidates: %s | Deleted: %s | Failed: %s\n' \
+            "$cutoff" "$APPLY" "$(wc -l <"$runs")" "$deleted" "$failed" >>"$GITHUB_STEP_SUMMARY"
+          ((failed == 0))

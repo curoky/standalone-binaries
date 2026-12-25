@@ -1,0 +1,38 @@
+# Scheduled runs prune untagged GHCR images older than 1 day; manual runs preview by default.
+# Requires Actions admin access for this repository on each listed package.
+name: 'Maintenance: Prune Untagged GHCR Images'
+
+on:
+  schedule:
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: Comma-separated GHCR package names
+        default: &default_packages standalone-binaries
+        type: string
+      apply:
+        description: Delete the selected images instead of previewing
+        type: boolean
+        default: false
+
+concurrency:
+  group: prune-ghcr-untagged-images
+  cancel-in-progress: false
+
+jobs:
+  prune-untagged-images:
+    name: Prune untagged images from selected GHCR packages
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    env:
+      DEFAULT_PACKAGES: *default_packages
+    steps:
+      - uses: dataaxiom/ghcr-cleanup-action@v1.3.0
+        with:
+          packages: ${{ inputs.packages || env.DEFAULT_PACKAGES }}
+          delete-untagged: true
+          # Newly uploaded manifests may not yet have their final tags.
+          older-than: 1 day
+          dry-run: ${{ github.event_name != 'schedule' && inputs.apply != true }}
