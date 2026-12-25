@@ -1,5 +1,8 @@
 # Node.js 构建策略
 
+> 当前已归档于 `packages/archived/nodejsPackages/`，暂不从 `packages/default.nix` 接线或构建发布。
+> 恢复时移回 `packages/nodejsPackages/` 并恢复接线，继续沿用以下策略。
+
 Node.js runtime 和 JS CLI 仅在 x86_64 Linux 发布：
 
 - runtime 是 musl 全静态；
@@ -14,7 +17,7 @@ Node 需要 native Python 和构建工具，Rust 依赖复用 build 平台工具
 
 ## CLI Wrapper
 
-`packages/default.nix` 从 `packages/nodejsPackages/` 统一接入 Node CLI。wrapper 从自身路径定位：
+`packages/default.nix` 启用时从 `packages/nodejsPackages/` 统一接入 Node CLI。wrapper 从自身路径定位：
 
 ```text
 <store>/nodejs-slim26/bin/node

@@ -59,6 +59,8 @@ nix flake check --all-systems --no-build
   不为分类拆出额外转发或包装层；实际共用的依赖修正按 producer 提取。
 - 只有面向独立使用的工具才返回到包集合。仅供其他包使用的库和 helper 在
   `packages/default.nix` 的 `let` 中接线，随消费方构建，不生成独立 artifact。
+- 暂时停用的本地包移入 `packages/archived/<name>/`，并断开 `packages/default.nix`
+  接线、支持表与活跃回归记录；恢复时移回 `packages/` 并重新接线即可。
 - 资源 wrapper 根据自身路径定位真实入口、数据和 helper；同级 runtime wrapper 根据
   自身路径定位共同 `store/`。不要依赖构建期绝对路径。
 - Artifact 负责整理、校验和归档；包的功能、资源路径和链接问题在 derivation 中修复。

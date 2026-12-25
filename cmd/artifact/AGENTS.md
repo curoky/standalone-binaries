@@ -64,8 +64,8 @@ artifact 构建不算移除证据。
 
 - 只检查当前构建平台的原生格式：Linux 检查 ELF，Darwin 检查 Mach-O。打包的跨平台
   binary 不得触发另一平台工具链。
-- Linux ELF 默认必须静态链接；`nsight-systems` 由
-  `lib/make-artifacts.nix` 显式传入动态例外。
+- Linux ELF 默认必须静态链接；`lib/make-artifacts.nix` 仅对已归档的
+  `nsight-systems` 保留定向动态例外判定，当前活跃 Linux 包均不允许动态链接。
 - Darwin dependency 只允许 `/usr/lib`、`/System/Library/Frameworks`、
   `@loader_path` 和 `@rpath`。
 - Darwin rpath 必须是 `@loader_path` 或其子路径；`/nix` load command 一律失败。

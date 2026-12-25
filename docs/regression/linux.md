@@ -35,7 +35,6 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `clang19–20` | 📦 output 选择 | ❌ | x86_64 合并上游 out/lib，让 compiler 能在搬迁后定位 builtin headers | CLI 与 builtin headers 的完整输出是产品边界 | — | `packages/upstream.nix` |
 | `clang21–22` | 🩹 + 📦 本地 | 🟡 | 移除 nixpkgs 的绝对 CLANG_RESOURCE_DIR，恢复 LLVM 相对资源定位；合并 out/lib 资源 | stock compiler 与 helpers 在搬迁后能编译包含 builtin headers 的源码后删除 override；保留完整输出 | — | `packages/clang/` |
 | `cloc` | 📦 本地 | ❌ | sibling Perl wrapper 使 install check 在无 sibling runtime 的沙箱中不可运行 | runtime packaging 与对应的 check 边界必须保留 | — | `packages/perlPackages/cloc.nix` |
-| `codex` | 🩹 本地 | 🟡 | CLI-only build，移除 daemon store-layout patch 与 postInstall；bindgen 使用 native LIBCLANG_PATH，系统 Oniguruma、Rust Jemalloc、AWS-LC；Clang/libclang inputs 恢复 stock 选择 | 上游 musl CLI 可独立构建且 helper/metadata 不依赖 store 后逐项移除；保留 PATH helper 行为 | 2786a2a72088 | `packages/codex/` |
 | `cmake_3_27_9` | 📌 源码版本 + 🩹 | 🟡 | 保留 cstdint patch 与 BUILD_TESTING=false；版本化 output 和禁用 OpenSSL/curses 是产品选择 | 上游支持该源码版本的编译和静态 shared-module tests 后删除构建修正 | 2786a2a72088 | `packages/cmake/3_27_9/` |
 | `cmake_4_1_2` | 📌 源码版本 + 🩹 | 🟡 | BUILD_TESTING=false 避开静态 CRT 的 shared-module 重定位失败；版本化 output、--no-system-libs 与禁用 OpenSSL/curses 是产品选择 | 上游支持静态 shared-module tests 后删除检查修正 | 2786a2a72088 | `packages/cmake/4_1_2/` |
 | `copyparty` | 📦 本地 | ❌ | 纯 Python + sibling runtime + 功能裁剪 | sibling runtime、依赖裁剪和功能边界属 packaging | — | `packages/pythonPackages/copyparty.nix` |
@@ -44,7 +43,6 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `dool` | 📦 本地 | ❌ | Python sibling runtime wrapper，默认追加 `--bytes` | runtime 与产品默认行为必须保留 | — | `packages/pythonPackages/dool.nix` |
 | `execline` | 🩹 本地 | 🟡 | 去 baked prefix patch | 输出无 store 路径 | 23bf3288d87f | `packages/s6Packages/execline.nix` |
 | `exiftool` | 📦 本地 | ❌ | sibling Perl wrapper 与模块 bundling 使 install check 在构建沙箱中不可运行 | runtime packaging 与对应的 check 边界必须保留 | — | `packages/perlPackages/` |
-| `eza-ls` | 📦 本地 | ❌ | `ls` 命令行为与内置 eza | 独立产品行为，不是上游 bug | — | `packages/eza-ls/` |
 | `file` | 🩹 + 📦 本地 | 🟡 | version check 直指真实二进制；wrapper 相对定位 `magic.mgc` | 上游检查可兼容 wrapper 后删除检查修正；资源定位必须保留 | 23bf3288d87f | `packages/file/` |
 | `ffmpeg` | 🩹 本地 | 🟡 | 裁剪 static-unsupported 依赖链、libbluray、LAME decoder、x265 multibit；修正 SoXR/libssh/SVT-AV1/x265 静态产物；Rubber Band 仅构建滤镜所需的库，Boost.Test 用静态测试入口 | 逐 feature 恢复并去掉依赖 override，保持 musl-static、无 store 引用 | c555305170f8（Rubber Band） | `packages/regression/ffmpeg/linux.nix` |
 | `gdb` | 📌 `25.11` | ✅ | unstable 的 Expect 错选 target Tcl，正式 native-input 门禁失败，raw probe 仍链接失败于 `tclStubsPtr` | unstable 的 dejagnu/expect 可构建并通过最终 artifact 验证后删除 pin | f4a03c008967 | `packages/upstream.nix` |
@@ -61,15 +59,10 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `libtool` | 📦 本地 | ❌ | 改写 `libtoolize` 的 baked data paths | 相对资源定位必须保留 | — | `packages/libtool/` |
 | `lld_18` | 📌 `26.05` | ❌ | unstable 已移除 `llvmPackages_18`/`lld_18`，固定到 `26.05` | 多版本发布是产品决策，不属去 pin 回归 | 23bf3288d87f | `packages/upstream.nix` |
 | `makeself` | 📦 本地 | ❌ | wrapper 相对定位 header 资源 | 可搬运资源定位必须保留 | — | `packages/makeself/` |
-| `markdownlint-cli2` | 📦 本地 | ❌ | JS 分发绑定 sibling Node runtime | sibling runtime packaging 必须保留 | — | `packages/nodejsPackages/markdownlint-cli2.nix` |
 | `mise` | 🩹 本地 | 🟡 | rustup 测试用不同 target，FHS 测试用 native tools，nextest 在 musl 构造器内通过 procfs 识别列表命令，避免并发重置 fixture；helper 从 PATH 查找 | 上游测试正确隔离 fixture 和构建工具、兼容 musl target 后逐项删 test workaround；保留 PATH portability patch | c555305170f8（nextest） | `packages/mise/` |
 | `monit` | 🩹 + 📦 本地 | 🟡 | 静态构建关闭 PAM，显式启用 IPv6 并接入拆分的静态 OpenSSL 输出；包内 CA 证书随二进制搬迁 | 上游静态构建保留 TLS 和 IPv6 后逐项删除修正；保留可搬迁的 CA | 23bf3288d87f | `packages/monit/` |
 | `netron` | 📦 本地 | ❌ | wheel 重打包并绑定 sibling/宿主 Python | runtime packaging 必须保留 | — | `packages/pythonPackages/netron.nix` |
 | `nil` | 🩹 formatter 路径 | ✅ | nixpkgs 在编译期嵌入 nixfmt store 路径；清除该变量以恢复上游 PATH 默认值，nixfmt 仍需分别安装 | stock 默认 formatter 不依赖 store 路径，搬迁后的默认与显式配置格式化均通过后删除 | 2786a2a72088 | `packages/regression/nil/`, `packages/default.nix` |
-| `nodejs-slim24` | 🩹 本地 | 🟡 | Ada checks、Node configure/checks 与 bundled Brotli；开发依赖只留在构建期，保留 Node 24 runtime | 逐 patch 验证删除，保留 Node 24 runtime | 2786a2a72088 | `packages/nodejsPackages/nodejs/24.nix` |
-| `nodejs-slim26` | 🩹 本地 | 🟡 | Ada/Temporal checks 修正，LIEF 改用上游 `withPython = false` 并移除 `Python_EXECUTABLE`；Node configure/checks 修正，使用 bundled Brotli/simdutf/merve，开发依赖只留在构建期；保留 Node 26 runtime | 逐 patch 删除，满足各平台动态依赖规则 | 23bf3288d87f | `packages/nodejsPackages/nodejs/26.nix` |
-| `nsight-systems` | ⚠️ 预编译 glibc | ⏳ | NVIDIA 只提供 glibc 动态发行物 | 上游提供可用的 musl-static 发行物 | — | `packages/nsight-systems/` |
-| `opencommit` | 📦 本地 | ❌ | JS 分发绑定 sibling Node runtime | sibling runtime packaging 必须保留 | — | `packages/nodejsPackages/opencommit.nix` |
 | `openssh_gssapi` | 🩹 + 📦 本地 | ❌ | 相对定位 helpers + 关预认证 sandbox（QEMU 拒 seccomp） | 可搬运 helper 定位与跨架构 SSH 必须保留 | — | `packages/openssh_gssapi/` |
 | `openssl` | 🩹 + 📦 本地 | 🟡 | c_rehash 的 binary wrapper 动态链接并硬编码 store 入口；打包 etc 配置，独立 shell 脚本以相对入口运行 openssl/rehash | stock wrapper 静态链接且能搬迁定位 openssl 与默认配置后删除包装 | 23bf3288d87f | `packages/openssl/` |
 | `pkgconf` | 📦 本地 | ❌ | 使用 unwrapped 入口避开 Nix cross wrapper；Linux 使用 Meson 参数设置 /usr、/usr/local 搜索目录与 personality 路径 | unwrapped 入口与 FHS 搜索目录是 standalone 产品配置 | — | `packages/pkgconf/` |
@@ -83,7 +76,6 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `podman6` | 📌 + 🩹 + 📦 本地 | 🟡 | 固定 6.1.0、去 systemd outputs、恢复静态 runc；packaging 与产品边界见 podman DESIGN.md | 分别回归编译修正；6.1.0 版本与 packaging 保留 | 2786a2a72088 | `packages/podman/DESIGN.md`、`packages/podman/podman6.nix` |
 | `podman6-rootless` | 📦 本地 | ❌ | per-user wrapper、宿主 ID-map 接口、状态与 s6 packaging | 独立 rootless 产品边界必须保留 | — | `packages/podman-rootless/` |
 | `postgresql` | 🩹 + 📦 本地 | 🟡 | `gccAsClang`、关 curl/gss、psql-only 边界 | 逐项删 workaround，保留 psql-only 输出 | 23bf3288d87f | `packages/postgresql/` |
-| `prettier` | 📦 本地 | ❌ | JS 分发绑定 sibling Node runtime | sibling runtime packaging 必须保留 | — | `packages/nodejsPackages/prettier.nix` |
 | `protobuf3_20` | 📌 `24.05` | ❌ | unstable 已删除该版本，去 pin 静默产出空包 | 只能改指现存别名（改变版本语义），不属去 pin 回归 | 624af665418d | `packages/upstream.nix` |
 | `protobuf3_21` | 📌 `24.05` | ❌ | unstable 已改 throwing alias，去 pin eval 报错 | 只能改指现存别名（改变版本语义），不属去 pin 回归 | 624af665418d | `packages/upstream.nix` |
 | `protobuf_23` | 📌 `24.05` | ❌ | unstable 已删除该版本，去 pin 静默产出空包 | 只能改指现存别名（改变版本语义），不属去 pin 回归 | 624af665418d | `packages/upstream.nix` |
