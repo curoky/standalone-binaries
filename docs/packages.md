@@ -196,11 +196,6 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `atop` | 🩹 | — |
 | `buildah` | 🩹 | — |
 | `busybox` | 🩹 | — |
-| `clang-tools-18` | 🩹 📌 | — |
-| `clang-tools-19` | 🩹 | — |
-| `clang-tools-20` | 🩹 | — |
-| `clang-tools-21` | 🩹 | — |
-| `clang-tools-22` | 🩹 | — |
 | `clang-tools-23` | 🩹 | — |
 | `clang18` | ✅ 📌 | ✅ 📌 |
 | `clang19` | ✅ | ✅ |

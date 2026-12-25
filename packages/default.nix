@@ -99,26 +99,27 @@ let
       llvmPackages = pkgsStatic.llvmPackages_22;
       inherit (pkgs) symlinkJoin;
     };
-    clang-tools-18 = (envs."26.05".pkgsStatic.callPackage ./clang-tools { }) {
-      llvmPackages = envs."26.05".pkgsStatic.llvmPackages_18;
-      version = "18.0.0";
-    };
-    clang-tools-19 = mkClangTools {
-      llvmPackages = pkgsStatic.llvmPackages_19;
-      version = "19.0.0";
-    };
-    clang-tools-20 = mkClangTools {
-      llvmPackages = pkgsStatic.llvmPackages_20;
-      version = "20.0.0";
-    };
-    clang-tools-21 = mkClangTools {
-      llvmPackages = pkgsStatic.llvmPackages_21;
-      version = "21.0.0";
-    };
-    clang-tools-22 = mkClangTools {
-      llvmPackages = pkgsStatic.llvmPackages_22;
-      version = "22.0.0";
-    };
+    # Archived older clang-tools majors; only keep the latest active.
+    # clang-tools-18 = (envs."26.05".pkgsStatic.callPackage ./clang-tools { }) {
+    #   llvmPackages = envs."26.05".pkgsStatic.llvmPackages_18;
+    #   version = "18.0.0";
+    # };
+    # clang-tools-19 = mkClangTools {
+    #   llvmPackages = pkgsStatic.llvmPackages_19;
+    #   version = "19.0.0";
+    # };
+    # clang-tools-20 = mkClangTools {
+    #   llvmPackages = pkgsStatic.llvmPackages_20;
+    #   version = "20.0.0";
+    # };
+    # clang-tools-21 = mkClangTools {
+    #   llvmPackages = pkgsStatic.llvmPackages_21;
+    #   version = "21.0.0";
+    # };
+    # clang-tools-22 = mkClangTools {
+    #   llvmPackages = pkgsStatic.llvmPackages_22;
+    #   version = "22.0.0";
+    # };
     clang-tools-23 = mkClangTools {
       llvmPackages = pkgsStatic.llvmPackages_23;
       version = "23.0.0";
