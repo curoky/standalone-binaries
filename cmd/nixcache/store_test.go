@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -16,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -382,6 +384,125 @@ func TestServeHTTPAndListen(t *testing.T) {
 	}
 }
 
+func TestLoadSnapshotRetriesOnConcurrentCompactionAndSkipsAbsorbedDelta(t *testing.T) {
+	backend := registry.New()
+	var (
+		mu          sync.Mutex
+		failOnceTag string
+		tagsSeq     [][]string
+		listIdx     int
+	)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		if r.Method == http.MethodGet && r.URL.Path == "/v2/cache/tags/list" && len(tagsSeq) > 0 {
+			idx := min(listIdx, len(tagsSeq)-1)
+			tags := tagsSeq[idx]
+			listIdx++
+			mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"name": "cache", "tags": tags})
+			return
+		}
+		if r.Method == http.MethodGet && failOnceTag != "" && r.URL.Path == "/v2/cache/manifests/"+failOnceTag {
+			failOnceTag = ""
+			mu.Unlock()
+			http.NotFound(w, r)
+			return
+		}
+		mu.Unlock()
+		backend.ServeHTTP(w, r)
+	}))
+	t.Cleanup(server.Close)
+
+	client, err := newRegistryClient(server.Listener.Addr().String()+"/cache", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	h1, h2 := strings.Repeat("a", 32), strings.Repeat("b", 32)
+	e1Old := testCacheEntry(t, h1, "one", []byte("old-one"))
+	e1New := testCacheEntry(t, h1, "one", []byte("new-one"))
+	e2 := testCacheEntry(t, h2, "two", []byte("two"))
+
+	dOld, err := client.pushDelta(ctx, "x86_64-linux", map[string]cacheEntry{h1: e1Old})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d2, err := client.pushDelta(ctx, "x86_64-linux", map[string]cacheEntry{h2: e2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Publish compacted base with e1New + e2, marking dOld and d2 as absorbed.
+	for _, body := range [][]byte{[]byte("new-one"), []byte("two")} {
+		_ = client.pushBlobIfAbsent(ctx, content.NewDescriptorFromBytes(narMediaType, body), body)
+	}
+	if _, err := client.publishCatalog(ctx, baseTag("x86_64-linux"), catalog{
+		System:    "x86_64-linux",
+		CreatedAt: time.Now().UTC(),
+		Absorbed:  []string{dOld.Tag, d2.Tag},
+		Entries:   map[string]cacheEntry{h1: e1New, h2: e2},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Simulate generation swap: first listing sees only d2 (which 404s during load),
+	// second listing sees compacted base + stale undeleted dOld.
+	mu.Lock()
+	failOnceTag = d2.Tag
+	tagsSeq = [][]string{
+		{d2.Tag},
+		{baseTag("x86_64-linux"), dOld.Tag},
+	}
+	mu.Unlock()
+
+	snap, err := client.loadSnapshot(ctx, "x86_64-linux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snap.entries) != 2 {
+		t.Fatalf("entries=%d want 2", len(snap.entries))
+	}
+	if snap.entries[h1].NARDigest != e1New.NARDigest {
+		t.Fatalf("stale absorbed delta overwrote newer base entry")
+	}
+}
+
+func TestChunkedCatalogFailsClosedOnMissingChunk(t *testing.T) {
+	prev := maxLayersPerChunk
+	maxLayersPerChunk = 1
+	t.Cleanup(func() { maxLayersPerChunk = prev })
+
+	backend := registry.New()
+	var missingDigest atomic.Value
+	missingDigest.Store("")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if md := missingDigest.Load().(string); md != "" && r.Method == http.MethodGet && r.URL.Path == "/v2/cache/manifests/"+md {
+			http.NotFound(w, r)
+			return
+		}
+		backend.ServeHTTP(w, r)
+	}))
+	t.Cleanup(server.Close)
+
+	client, err := newRegistryClient(server.Listener.Addr().String()+"/cache", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h1, h2 := strings.Repeat("a", 32), strings.Repeat("b", 32)
+	ref, err := client.pushDelta(context.Background(), "x86_64-linux", map[string]cacheEntry{
+		h1: testCacheEntry(t, h1, "one", []byte("one")),
+		h2: testCacheEntry(t, h2, "two", []byte("two")),
+	})
+	if err != nil || len(ref.ChildDigests) != 3 {
+		t.Fatalf("ref=%+v err=%v", ref, err)
+	}
+	// Make chunk manifest unreachable; getCatalog must fail closed.
+	missingDigest.Store(ref.ChildDigests[1].String())
+	if _, err := client.getCatalog(context.Background(), ref.Tag, "x86_64-linux"); err == nil {
+		t.Fatal("expected failure when a chunk manifest is missing")
+	}
+}
+
 func TestReadLocalCacheAndMissingClosurePaths(t *testing.T) {
 	dir := t.TempDir()
 	narURL := "nar/root.nar.zst"
@@ -405,7 +526,7 @@ func TestReadLocalCacheAndMissingClosurePaths(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, hash+narInfoSuffix), []byte(narInfo), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	entries, err := readLocalCache(dir)
+	entries, err := readLocalCache(dir, map[string]struct{}{hash: {}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -413,27 +534,29 @@ func TestReadLocalCacheAndMissingClosurePaths(t *testing.T) {
 		t.Fatalf("entry=%#v", got)
 	}
 
-	cached := "/nix/store/" + strings.Repeat("a", 32) + "-cached"
+	cachedHash := strings.Repeat("a", 32)
+	cachedEntry := testCacheEntry(t, cachedHash, "cached", []byte("cached-nar"))
+	cached := cachedEntry.StorePath
 	missing := "/nix/store/" + strings.Repeat("b", 32) + "-missing"
 	renamed := "/nix/store/" + strings.Repeat("c", 32) + "-new"
-	gotMissing, err := missingClosurePaths([]string{cached, missing, renamed}, map[string]cacheEntry{
-		strings.Repeat("a", 32): {StorePath: cached},
+	gotMissing, gotCached, err := partitionClosure([]string{cached, missing, renamed}, map[string]cacheEntry{
+		cachedHash:              cachedEntry,
 		strings.Repeat("c", 32): {StorePath: "/nix/store/" + strings.Repeat("c", 32) + "-old"},
 	})
-	if err != nil || !slices.Equal(gotMissing, []string{missing, renamed}) {
-		t.Fatalf("missing=%v err=%v", gotMissing, err)
+	if err != nil || !slices.Equal(gotMissing, []string{missing, renamed}) || gotCached[cachedHash] != cachedEntry.NARInfo {
+		t.Fatalf("missing=%v cached=%v err=%v", gotMissing, gotCached, err)
 	}
 
-	// Local HTTP diff checks HEAD /*.narinfo without touching GHCR.
+	// Local HTTP diff fetches and validates cached narinfo without touching GHCR.
 	handler := &cacheServer{}
 	handler.snapshot.Store(&cacheSnapshot{entries: map[string]cacheEntry{
-		strings.Repeat("a", 32): {StorePath: cached, NARInfo: "StorePath: " + cached + "\n"},
+		cachedHash: cachedEntry,
 	}})
 	srv := httptest.NewServer(handler)
 	defer srv.Close()
-	gotHTTP, err := missingClosurePathsFromHTTP(context.Background(), srv.Client(), srv.URL, []string{cached, missing})
-	if err != nil || !slices.Equal(gotHTTP, []string{missing}) {
-		t.Fatalf("http missing=%v err=%v", gotHTTP, err)
+	gotHTTP, gotHTTPCached, err := partitionClosureFromHTTP(context.Background(), srv.Client(), srv.URL, []string{cached, missing})
+	if err != nil || !slices.Equal(gotHTTP, []string{missing}) || gotHTTPCached[cachedHash] != cachedEntry.NARInfo {
+		t.Fatalf("http missing=%v cached=%v err=%v", gotHTTP, gotHTTPCached, err)
 	}
 }
 

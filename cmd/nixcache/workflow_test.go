@@ -328,8 +328,41 @@ func TestNixRoundTrip(t *testing.T) {
 
 	client := testRegistryClient(t)
 	ctx := context.Background()
-	if err := pushPaths(ctx, client, currentSystem(), "", storePaths); err != nil {
+	closure, err := closurePaths(ctx, storePaths)
+	if err != nil {
 		t.Fatal(err)
+	}
+
+	// Exercise partial-hit incremental push: seed a proper subset of dependencies
+	// first, then push the remaining parent paths through both direct GHCR and
+	// local --cache serve modes.
+	if len(closure) >= 3 {
+		dep1 := closure[0]
+		if err := pushPaths(ctx, client, currentSystem(), "", []string{dep1}); err != nil {
+			t.Fatalf("seed dep1: %v", err)
+		}
+		// Partial hit via direct GHCR snapshot (pushing dep2 referencing or alongside dep1).
+		if err := pushPaths(ctx, client, currentSystem(), "", closure[:len(closure)/2]); err != nil {
+			t.Fatalf("partial hit via registry: %v", err)
+		}
+		// Start local serve with the partial cache, then push the full storePaths via --cache.
+		partialSnap, err := client.loadSnapshot(ctx, currentSystem())
+		if err != nil {
+			t.Fatal(err)
+		}
+		partialSrv := httptest.NewServer(func() *cacheServer {
+			h := &cacheServer{client: client}
+			h.snapshot.Store(partialSnap)
+			return h
+		}())
+		defer partialSrv.Close()
+		if err := pushPaths(ctx, client, currentSystem(), partialSrv.URL, storePaths); err != nil {
+			t.Fatalf("partial hit via --cache: %v", err)
+		}
+	} else {
+		if err := pushPaths(ctx, client, currentSystem(), "", storePaths); err != nil {
+			t.Fatal(err)
+		}
 	}
 	tags1, err := client.repositoryTags(ctx)
 	if err != nil {

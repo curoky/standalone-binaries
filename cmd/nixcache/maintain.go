@@ -163,7 +163,8 @@ func compactCache(ctx context.Context, client *registryClient, ghcr versionStore
 	compacted := 0
 
 	for _, system := range systems {
-		if len(deltaTags(tags, system)) == 0 {
+		allDTags := deltaTags(tags, system)
+		if len(allDTags) == 0 {
 			log.Printf("compact %s: no pending deltas", system)
 			continue
 		}
@@ -171,50 +172,77 @@ func compactCache(ctx context.Context, client *registryClient, ghcr versionStore
 		if err != nil {
 			return err
 		}
-		if len(deltas) == 0 {
-			continue
+		if len(deltas) > 0 || base == nil {
+			merged, err := mergeCatalogs(base, deltas)
+			if err != nil {
+				return fmt.Errorf("merge %s catalogs: %w", system, err)
+			}
+			published, err := client.publishCatalog(ctx, baseTag(system), catalog{
+				System:    system,
+				CreatedAt: time.Now().UTC(),
+				Absorbed:  allDTags,
+				Entries:   merged.entries,
+			})
+			if err != nil {
+				return fmt.Errorf("publish compacted base for %s: %w", system, err)
+			}
+			log.Printf("compact %s: folded %d delta(s) into %s (%d entries)", system, len(deltas), published.Tag, len(merged.entries))
+			markRef(keep, published)
+			if base != nil {
+				markParentAndChildren(parents, children, *base)
+			}
+		} else {
+			// All listed deltas were already absorbed into base by an earlier
+			// interrupted compact; keep base and finish deleting the stale deltas.
+			log.Printf("compact %s: cleaning %d already-absorbed delta(s)", system, len(allDTags))
+			markRef(keep, *base)
 		}
-		merged, err := mergeCatalogs(base, deltas)
-		if err != nil {
-			return fmt.Errorf("merge %s catalogs: %w", system, err)
-		}
-		published, err := client.publishCatalog(ctx, baseTag(system), catalog{
-			System:    system,
-			CreatedAt: time.Now().UTC(),
-			Entries:   merged.entries,
-		})
-		if err != nil {
-			return fmt.Errorf("publish compacted base for %s: %w", system, err)
-		}
-		log.Printf("compact %s: folded %d delta(s) into %s (%d entries)", system, len(deltas), published.Tag, len(merged.entries))
 		compactedSystems[system] = true
 		compacted++
 
-		markRef(keep, published)
-		if base != nil {
-			markParentAndChildren(parents, children, *base)
-		}
+		unabsorbedSet := make(map[string]bool, len(deltas))
 		for _, delta := range deltas {
+			unabsorbedSet[delta.Tag] = true
 			markParentAndChildren(parents, children, delta)
+		}
+		for _, tag := range allDTags {
+			if unabsorbedSet[tag] {
+				continue
+			}
+			top, childList, err := client.inspectCatalogDigests(ctx, tag)
+			if err != nil {
+				return fmt.Errorf("inspect stale delta %s: %w", tag, err)
+			}
+			parents[top.String()] = true
+			for _, d := range childList {
+				children[d.String()] = true
+			}
 		}
 	}
 	if compacted == 0 {
 		return nil
 	}
 
-	// Protect live base/chunk manifests of systems not compacted in this run
-	// so shared NAR chunk manifests (e.g. identical source tarballs) are never deleted.
+	// Protect live base AND active delta manifests/chunks of systems not compacted
+	// in this run so cross-platform shared chunk manifests are never deleted.
 	for _, system := range cacheSystems {
-		if compactedSystems[system] || !slices.Contains(tags, baseTag(system)) {
+		if compactedSystems[system] {
 			continue
 		}
-		topDigest, childDigests, err := client.inspectCatalogDigests(ctx, baseTag(system))
-		if err != nil {
-			return fmt.Errorf("inspect live base %s: %w", baseTag(system), err)
+		var liveTags []string
+		if slices.Contains(tags, baseTag(system)) {
+			liveTags = append(liveTags, baseTag(system))
 		}
-		keep[topDigest.String()] = true
-		for _, d := range childDigests {
-			keep[d.String()] = true
+		liveTags = append(liveTags, deltaTags(tags, system)...)
+		for _, tag := range liveTags {
+			topDigest, childDigests, err := client.inspectCatalogDigests(ctx, tag)
+			if err != nil {
+				return fmt.Errorf("inspect live catalog %s: %w", tag, err)
+			}
+			keep[topDigest.String()] = true
+			for _, d := range childDigests {
+				keep[d.String()] = true
+			}
 		}
 	}
 
@@ -263,14 +291,16 @@ func pruneCache(ctx context.Context, client *registryClient, ghcr versionStore, 
 	grace := time.Duration(retainDays) * 24 * time.Hour
 
 	type systemPlan struct {
-		system  string
-		base    *catalogRef
-		deltas  []catalogRef
-		kept    map[string]cacheEntry
-		changed bool
+		system   string
+		base     *catalogRef
+		deltas   []catalogRef
+		allDTags []string
+		kept     map[string]cacheEntry
+		changed  bool
 	}
 	plans := make([]systemPlan, 0, len(cacheSystems))
 	for _, system := range cacheSystems {
+		allDTags := deltaTags(tags, system)
 		base, deltas, err := client.loadSystemCatalogs(ctx, tags, system)
 		if err != nil {
 			return err
@@ -283,41 +313,52 @@ func pruneCache(ctx context.Context, client *registryClient, ghcr versionStore, 
 		if err != nil {
 			return err
 		}
-		kept := make(map[string]cacheEntry, len(merged.entries))
+
 		marked, waiting, dropped := 0, 0, 0
 		changed := len(deltas) > 0
+		var graceCandidates []string
 		for hash, entry := range merged.entries {
 			if reachable[hash] {
 				if !entry.MissingSince.IsZero() {
 					entry.MissingSince = time.Time{}
+					merged.entries[hash] = entry
 					changed = true
 				}
-				kept[hash] = entry
 				continue
 			}
 			if retainDays == 0 {
-				dropped++
 				changed = true
 				continue
 			}
 			if entry.MissingSince.IsZero() {
 				entry.MissingSince = now
-				kept[hash] = entry
+				merged.entries[hash] = entry
+				graceCandidates = append(graceCandidates, hash)
 				marked++
 				changed = true
 				continue
 			}
 			if now.Sub(entry.MissingSince) < grace {
-				kept[hash] = entry
+				graceCandidates = append(graceCandidates, hash)
 				waiting++
-				continue
 			}
-			dropped++
-			changed = true
 		}
-		log.Printf("prune plan %s: reachable=%d marked=%d waiting=%d dropped=%d deltas=%d",
-			system, len(reachable), marked, waiting, dropped, len(deltas))
-		plans = append(plans, systemPlan{system: system, base: base, deltas: deltas, kept: kept, changed: changed})
+
+		// Treat entries within the grace window as retention roots and protect
+		// their transitive references so no partially restorable path remains.
+		graceKept := completeGraceClosure(merged.entries, graceCandidates)
+		kept := make(map[string]cacheEntry, len(reachable)+len(graceKept))
+		for hash, entry := range merged.entries {
+			if reachable[hash] || graceKept[hash] {
+				kept[hash] = entry
+			} else {
+				dropped++
+				changed = true
+			}
+		}
+		log.Printf("prune plan %s: reachable=%d marked=%d waiting=%d grace-deps=%d dropped=%d deltas=%d",
+			system, len(reachable), marked, waiting, len(graceKept)-min(len(graceKept), len(graceCandidates)), dropped, len(deltas))
+		plans = append(plans, systemPlan{system: system, base: base, deltas: deltas, allDTags: allDTags, kept: kept, changed: changed})
 	}
 	if dryRun {
 		log.Printf("prune dry-run: no registry writes or deletions")
@@ -346,6 +387,7 @@ func pruneCache(ctx context.Context, client *registryClient, ghcr versionStore, 
 		published, err := client.publishCatalog(ctx, baseTag(plan.system), catalog{
 			System:    plan.system,
 			CreatedAt: now,
+			Absorbed:  plan.allDTags,
 			Entries:   plan.kept,
 		})
 		if err != nil {
@@ -381,6 +423,57 @@ func pruneCache(ctx context.Context, client *registryClient, ghcr versionStore, 
 	return nil
 }
 
+// completeGraceClosure returns the subset of entries reachable from graceRoots
+// whose full transitive closure exists in entries. A grace root whose own
+// references are already incomplete is excluded so base never advertises an
+// un-restorable store path.
+func completeGraceClosure(entries map[string]cacheEntry, graceRoots []string) map[string]bool {
+	byPath := make(map[string]string, len(entries))
+	for hash, entry := range entries {
+		byPath[entry.StorePath] = hash
+	}
+	kept := make(map[string]bool)
+	for _, rootHash := range graceRoots {
+		pending := []string{rootHash}
+		local := make(map[string]bool)
+		complete := true
+		for len(pending) > 0 {
+			h := pending[len(pending)-1]
+			pending = pending[:len(pending)-1]
+			if local[h] || kept[h] {
+				continue
+			}
+			entry, ok := entries[h]
+			if !ok {
+				complete = false
+				break
+			}
+			info, err := parseNarInfo(entry.NARInfo)
+			if err != nil {
+				complete = false
+				break
+			}
+			local[h] = true
+			for _, ref := range info.References {
+				refHash, exists := byPath["/nix/store/"+ref]
+				if !exists {
+					complete = false
+					break
+				}
+				pending = append(pending, refHash)
+			}
+			if !complete {
+				break
+			}
+		}
+		if complete {
+			for h := range local {
+				kept[h] = true
+			}
+		}
+	}
+	return kept
+}
 func markRef(dst map[string]bool, ref catalogRef) {
 	dst[ref.Digest.String()] = true
 	for _, d := range ref.ChildDigests {

@@ -48,7 +48,8 @@ prefix bootstrap `bm`，再执行 `bm install nixcache`；client 来自 GHCR 已
    artifact），构建两项输出后用 `nixcache push --cache "$NIXCACHE_STORE"` 复用本机缓存索引
    增量上传缺失 closure path 为小 delta，再发布工具 artifact。
 4. 所有平台 build 结束后，顶层 `compact` job 在 Ubuntu 运行 `nixcache compact`，将本次
-   新增 delta 折叠回各平台 `base-<system>` 并删除旧版本，使读取请求始终保持 $O(1)$。
+   新增 delta 折叠回各平台 `base-<system>` 并删除旧版本；稳态下读单平台基线仅需常数次请求
+   （index + catalog + 少量 chunk），大批量构建期间随未合并 delta 数量线性增长并在构建结束后收敛。
 5. 平台与候选选择、matrix 和 summary 保留为 workflow 内的脚本。
 
 ## Intermediate cache
@@ -102,8 +103,8 @@ Cache 不自行签名。CI 仅把固定 loopback URL
 checkout master，完整 eval 全平台 `gcRoots`。每个平台是去重的 store path 列表，
 包含发布包的 out、archive、source（包括慢包、排除聚合输出）和选定中间输出。
 Eval 失败不删除。当前 roots 可达 closure 清除失联标记并保留，不可达条目自首次失联起经
-`--retain-days`（默认 7 天）宽限期后丢弃，重建变更平台的 `base-<system>` 并统一删除
-未被引用的旧版本。具体 schema 见 Nixcache 文档。
+`--retain-days`（默认 7 天）宽限期后丢弃（宽限期内条目同时保护其传递依赖闭包），重建变更平台
+的 `base-<system>` 并统一删除未被引用的旧版本。具体 schema 见 Nixcache 文档。
 
 Build、中间输出缓存与 prune 共用 `nix-cache-lifecycle` concurrency group，`cancel-in-progress: false`，
 整次运行互斥，matrix 内并行。GitHub 不保证 pending run 按 FIFO 执行；本地上传或清理
