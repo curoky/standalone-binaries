@@ -25,11 +25,6 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `git-lfs` | 🩹 本地 | ✅ | preBuild 与 goModules 的 man-page generator 需 native Go/CGO=0；仅关闭 CGO 仍继承 cross Go 外链默认值并缺 runtime/cgo 与 gcc；target 保持上游链接与 checks | stock generator 正确区分 host/target Go 配置后删除 | 23bf3288d87f | `packages/regression/git-lfs/`, `packages/default.nix` |
 | `go-build-tool` | 🩹 公共 package-set patch | ✅ | 默认及版本化 `buildGoModule` 的 native Go 移除三个资源路径 patch；未移除时 Age 最终二进制仍嵌入失效的 tzdata/IANA store 路径 | stock native Go 不再向 consumer 嵌入 store 资源路径 | 2786a2a72088 | `packages/regression/go-build-tool/`, `packages/static-build-tools.nix` |
 | `busybox` | 🩹 + 📦 本地 | 🟡 | udhcpc 与配套脚本改为 sibling 相对定位 | 上游支持可搬运资源定位后删 patch；保留脚本 packaging | 2786a2a72088 | `packages/busybox/` |
-| `clang-tools-18` | 📌 `26.05` + 📦 本地 | ❌ | unstable 已移除 `llvmPackages_18`，固定到 `26.05` 提取瘦身 `clang-format-18` | 多版本单工具发布是产品决策，不属去 pin 回归 | 23bf3288d87f | `packages/clang-tools/`, `packages/default.nix` |
-| `clang-tools-19` | 📦 本地 | ❌ | 固定 LLVM 19，只提取瘦身 `clang-format-19` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
-| `clang-tools-20` | 📦 本地 | ❌ | 固定 LLVM 20，只提取瘦身 `clang-format-20` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
-| `clang-tools-21` | 📦 本地 | ❌ | 固定 LLVM 21，只提取瘦身 `clang-format-21` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
-| `clang-tools-22` | 📦 本地 | ❌ | 固定 LLVM 22，只提取瘦身 `clang-format-22` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
 | `clang-tools-23` | 📦 本地 | ❌ | 固定 LLVM 23，只提取瘦身 `clang-format-23` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
 | `clang18` | 📌 `26.05` + 📦 output 选择 | ❌ | unstable 已移除 `llvmPackages_18`，固定到 `26.05`；x86_64 合并上游 out/lib 定位 builtin headers | 多版本发布与完整输出是产品边界，不属去 pin 回归 | 23bf3288d87f | `packages/upstream.nix` |
 | `clang19–20` | 📦 output 选择 | ❌ | x86_64 合并上游 out/lib，让 compiler 能在搬迁后定位 builtin headers | CLI 与 builtin headers 的完整输出是产品边界 | — | `packages/upstream.nix` |
