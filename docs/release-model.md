@@ -31,22 +31,24 @@
 消费方用 [`install-nixcache`](../.github/actions/install-nixcache/action.yaml) 在 runner 临时
 prefix bootstrap `bm`，再执行 `bm install nixcache`；client 来自 GHCR 已发布 tag，
 不绑定 checkout，也不本地编译。[`setup-nix-cache`](../.github/actions/setup-nix-cache/action.yaml)
-为构建 job 安装 Nix 与 client，启动 live 或冻结 index 的 substituter。
+为构建 job 安装 Nix 与 client，直接从 GHCR 加载压缩基线与增量 delta 启动本地 substituter。
 
 改变 CLI 或 cache 协议时先完成 `build-cmd` 发布，再运行消费者；不回退到本地编译或旧命令。
 
 ## Discovery and build
 
-1. 各平台 `discover` 均运行在 Ubuntu，通过显式 `--system` 从 GHCR 生成目标平台冻结的
-   cache index，作为保留一天的 Actions artifact 交给该平台 build jobs。Index 只含已验证的
-   metadata，NAR 按需下载；macOS runner 只承担原生构建和验证。
-2. 普通模式在 Linux eval 目标平台 `cacheRoots`，eval 前应用候选排除项。
-   `nixcache discover` 直接读取冻结 index 检查 out、archive、source roots，并在单进程内
-   有限并发检查工具 artifact 身份，复用 registry 连接与认证缓存，不启动本地 HTTP 服务。
-3. 只有缓存与发布状态都匹配才跳过。任一缺失则进入 build matrix；远端查询错误使
+1. 各平台 `discover` 均运行在 Ubuntu，普通模式在 Linux eval 目标平台 `cacheRoots`（eval 前
+   应用候选排除项），由 `nixcache discover --system` 直接从 GHCR 读取 `base-<system>`
+   与待合并 delta 检查 out、archive、source roots，并在单进程内有限并发检查工具 artifact
+   身份，不启动本地 HTTP 服务，也不生成或传递 Actions index artifact；macOS runner 只承担
+   原生构建和验证。
+2. 只有缓存与发布状态都匹配才跳过。任一缺失则进入 build matrix；远端查询错误使
    discovery 失败，不当作缓存缺失。
-4. Build job 使用同一冻结 index，构建两项输出、上传 closure，再发布工具 artifact。
-   Segment 的 `NIXCACHE_PACKAGE_KEY` 使用 matrix 包名；不能用 run ID 代替。
+3. Build job 启动 `nixcache serve`（仅数次请求加载压缩基线与增量 delta，不依赖会过期的
+   artifact），构建两项输出后用 `nixcache push --cache "$NIXCACHE_STORE"` 复用本机缓存索引
+   增量上传缺失 closure path 为小 delta，再发布工具 artifact。
+4. 所有平台 build 结束后，顶层 `compact` job 在 Ubuntu 运行 `nixcache compact`，将本次
+   新增 delta 折叠回各平台 `base-<system>` 并删除旧版本，使读取请求始终保持 $O(1)$。
 5. 平台与候选选择、matrix 和 summary 保留为 workflow 内的脚本。
 
 ## Intermediate cache
@@ -54,19 +56,20 @@ prefix bootstrap `bm`，再执行 `bm install nixcache`；client 来自 GHCR 已
 [`cache-intermediates.yaml`](../.github/workflows/cache-intermediates.yaml) 独立运行，支持手动、
 Nix 定义与缓存 workflow/platform 配置变化的 push，以及每周六 UTC 18:00 的定时触发。
 定时预热比普通包的周日 UTC 00:00 构建提前六小时，但 cron 与 concurrency 不保证执行顺序。
-从 `intermediates` 和发布平台配置生成 matrix，每个中间输出单独一个 job。
-Job 直接启动 live cache，不生成或共享冻结 index。
-命中时跳过；缺失时构建对应 output，用 `intermediate/<name>` 作为 package key
-上传到现有 Nix cache。所有触发都检查缓存，不强制重建、不重复上传已命中的输出，
-也不更新 lock。查询错误终止，不当作 miss；不发布工具归档。
+`select` 阶段在 Ubuntu eval 全部平台的 `intermediates` outPath，按平台各调用一次
+`nixcache probe --system <system> --missing` 直接查询 GHCR，仅将未命中的目标放入 build matrix；
+全部命中时不启动目标平台 runner。缺失目标在目标平台构建后用
+`nixcache push --cache "$NIXCACHE_STORE"` 增量上传到现有 Nix cache，最后由 `compact` job
+折叠入基线。所有触发都检查缓存，不强制重建、不重复上传已命中的输出，也不更新 lock。
+查询错误终止，不当作 miss；不发布工具归档。
 
 普通包 workflow 不准备或上传中间输出。需要预热时先运行此 workflow，完成后再运行
-包构建；包 jobs 从自己的冻结 index 复用已经上传的输出。新增缓存目标只修改
+包构建；包 jobs 从缓存复用已经上传的输出。新增缓存目标只修改
 [`packages/intermediates.nix`](../packages/intermediates.nix)，不修改具体包或 workflow。
 
-缓存按确切 store path 跨 snapshot 复用。Lock 改变后未变的输出仍可命中；包名或版本相同
-不能代替 path 相同。缓存就绪而工具发布失败时，下次用缓存补发。
-冻结 index 不包含同一 run 后续上传的 segment，生命周期内由 build/prune 互斥保护。
+缓存按确切 store path 复用。Lock 改变后未变的输出仍可命中；包名或版本相同不能代替 path
+相同。缓存就绪而工具发布失败时，下次用缓存补发。同 run 内前序 job 推送的新 delta 可被
+后续启动或定时刷新的 job 直接复用。
 
 Cache 不自行签名。CI 仅把固定 loopback URL
 `http://127.0.0.1:37515?trusted=true` 设为 trusted substituter，不全局关闭签名校验。
@@ -98,8 +101,9 @@ Cache 不自行签名。CI 仅把固定 loopback URL
 [prune-nix-cache.yaml](../.github/workflows/prune-nix-cache.yaml) 只允许手动触发，固定
 checkout master，完整 eval 全平台 `gcRoots`。每个平台是去重的 store path 列表，
 包含发布包的 out、archive、source（包括慢包、排除聚合输出）和选定中间输出。
-Eval 失败不删除。当前 roots 可达 closure 优先保留，其他候选经过至少 24 小时宽限期
-并再次核对后删除；具体 retention 与 GC schema 见 Nixcache 文档。
+Eval 失败不删除。当前 roots 可达 closure 清除失联标记并保留，不可达条目自首次失联起经
+`--retain-days`（默认 7 天）宽限期后丢弃，重建变更平台的 `base-<system>` 并统一删除
+未被引用的旧版本。具体 schema 见 Nixcache 文档。
 
 Build、中间输出缓存与 prune 共用 `nix-cache-lifecycle` concurrency group，`cancel-in-progress: false`，
 整次运行互斥，matrix 内并行。GitHub 不保证 pending run 按 FIFO 执行；本地上传或清理

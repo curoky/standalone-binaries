@@ -139,3 +139,19 @@ jobs:
       name: ${{ inputs.name || '' }}
       skip_discover: ${{ inputs.skip_discover || false }}
     secrets: inherit
+
+  compact:
+    needs: build
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/install-nixcache
+      - name: Compact Nix cache deltas
+        run: nixcache compact
