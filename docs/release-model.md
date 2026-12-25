@@ -119,4 +119,4 @@ Build、中间输出缓存与 prune 共用 `nix-cache-lifecycle` concurrency gro
 
 包定义、发布配置或 artifact 实现变化的 push、每周定时和手动触发都会执行删除，结果
 写入 summary。Eval、tag 集合生成或远端查询失败时停止；无 tag 版本由
-[无 tag 清理 workflow](../.github/workflows/delete-untagged-images.yaml) 清理。
+[无 tag 清理 workflow](../.github/workflows/_prune-ghcr-untagged-images.yaml) 清理。
