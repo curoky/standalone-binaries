@@ -53,6 +53,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `coreutils` | ✅ | — | ✅ |
 | `croc` | ✅ | ✅ | ✅ |
 | `curl` | 🩹 | — | 🩹 |
+| `dejavu-fonts` | ✅ | ✅ | ✅ |
 | `delve` | ✅ | ✅ | ✅ |
 | `diffutils` | ✅ | ✅ | ✅ |
 | `dive` | ✅ | ✅ | ✅ |

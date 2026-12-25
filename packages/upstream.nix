@@ -145,6 +145,10 @@
   };
 
   # fonts
+  dejavu_fonts = {
+    isStatic = false;
+    alias = "dejavu-fonts";
+  };
   fira-code = { };
   lxgw-wenkai = { };
   "nerd-fonts.fira-code" = {
