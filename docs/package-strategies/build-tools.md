@@ -15,10 +15,8 @@ Go builder 的可搬运 compiler，不维护包专属工具选择。
 producer 修正在 `packages/regression/` 维护局部 scope，由消费方在
 `packages/default.nix` 显式选择，覆盖传递依赖和 producer 自引用，不扩散到整个
 package set。[static-overrides.nix](../../packages/static-overrides.nix) 只接入公共
-Go/Haskell builder 与 Darwin tzdata 修正，只应用于 x86_64 Linux 和 Darwin 正式包。
+Go/Haskell builder 修正，只应用于 x86_64 Linux 和 Darwin 正式包。
 `lib/make-system-outputs.nix` 只接入构建环境，不维护具体包。
-`tzdata` 的源码时间/checks 修正属于数据包，在公共入口按 Darwin static target 接线，
-覆盖所有消费方。
 不要把整个 `pkgsStatic.python3`、`pkgsStatic.perl` 或其 package set 改成 native，
 否则会破坏静态 runtime 和需要 target interpreter library 的包。
 

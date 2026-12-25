@@ -12,8 +12,6 @@
 清除编译期 formatter store 路径，恢复默认从 PATH 查找另行安装的 nixfmt，并执行同一
 LSP 回归测试。不启用公共 producer overlay；删除条件见 [Linux 回归表](linux.md)。
 
-`rsync` 复用 x86_64 的静态 configure 与测试修正；删除条件见 [Linux 回归表](linux.md)。
-
 ## Platform exclusions
 
 | 包 | 定制 | 回归 | 原因与保留边界 | 回归判据 | 已测 unstable | 来源 |
