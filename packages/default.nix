@@ -12,7 +12,8 @@ let
   conmon = pkgsStatic.conmon;
   crun = pkgsStatic.callPackage ./regression/crun { };
   gpgme = pkgsStatic.callPackage ./regression/gpgme { };
-  aardvark-dns = pkgsStatic.callPackage ./regression/aardvark-dns { };
+  # nixpkgs#569314 已在 master 修复 musl close_range；unstable 包含后切回默认 pkgsStatic。
+  aardvark-dns = envs.master.pkgsStatic.aardvark-dns;
   nil = pkgsStatic.callPackage ./regression/nil { };
   rumdl = pkgsStatic.callPackage ./regression/rumdl { };
   pkgsWithGraphite2 = import ./regression/graphite2 {
