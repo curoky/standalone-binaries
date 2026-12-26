@@ -88,6 +88,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
 | `rizin` | 🩹 + 📦 本地 | 🟡 | native Python/Perl/CC、wrap 与 libdemangle 静态构建修正；恢复上游 portable 路径和相对 Meson 目录，x86.as 使用包内静态 GNU assembler | 上游逐项补齐后删除构建修正；保留资源和 helper portability | 2786a2a72088 | `packages/rizin/` |
 | `rsync` | 📌 `master` | ✅ | unstable 尚未包含 nixpkgs#586590 的静态 IDN/t_acl 与交叉测试修复；两个 Linux 架构临时选择 stock master，保留 ACL/xattr/IDN 与全部上游 checks | unstable 包含修复且两个 Linux 架构完整 artifact、搬迁运行通过后去 pin | 23bf3288d87f | `packages/upstream.nix`, `flake.lock` |
+| `rumdl` | 🩹 本地 | ✅ | LSP code-block 测试调用 host `rustc` 编译临时 fixture 时找不到无前缀 `cc`；仅在 `preCheck` 追加 `buildPackages.stdenv.cc/bin` 到 `PATH`（避免 `nativeCheckInputs` 的 setup hook 污染 proc-macro 静态链接） | stock `pkgsCross` musl `pkgsStatic.rumdl` 无需额外 PATH 修正即通过全部 checks 与 artifact 校验后删除 | cdaea047fcab | `packages/regression/rumdl/`, `packages/default.nix` |
 | `s6` | 🩹 本地 | 🟡 | 去 baked prefix patch | 输出无 store 路径 | 23bf3288d87f | `packages/s6Packages/s6.nix` |
 | `s6-linux-init` | 🩹 + 📦 本地 | 🟡 | 去 baked prefix patch + symlinkJoin | 产物与生成脚本无 store 路径 | 2786a2a72088 | `packages/s6Packages/s6-linux-init.nix` |
 | `s6-rc` | 🩹 本地 | 🟡 | 去 baked prefix patch | 产物与生成服务无 store 路径 | 2786a2a72088 | `packages/s6Packages/s6-rc.nix` |
