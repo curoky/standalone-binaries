@@ -60,9 +60,11 @@ let
       expr =
         gnutlsPkgs.gnutls.drvPath != pkgsStatic.gnutls.drvPath
         && gnutlsPkgs.leancrypto.drvPath != pkgsStatic.leancrypto.drvPath
-        && libbsdPkgs.libbsd.drvPath != pkgsStatic.libbsd.drvPath
-        && libresslPkgs.libressl.drvPath != pkgsStatic.libressl.drvPath
-        && llhttpPkgs.llhttp.drvPath != pkgsStatic.llhttp.drvPath;
+        && (libbsdPkgs.libbsd.drvPath != pkgsStatic.libbsd.drvPath) == pkgsStatic.stdenv.hostPlatform.isMusl
+        && (libresslPkgs.libressl.drvPath != pkgsStatic.libressl.drvPath)
+          == pkgsStatic.stdenv.hostPlatform.isMusl
+        && (llhttpPkgs.llhttp.drvPath != pkgsStatic.llhttp.drvPath)
+          == pkgsStatic.stdenv.hostPlatform.isx86_64;
       expected = true;
     };
     testSkawareToolsUseNativePkgConfig = {

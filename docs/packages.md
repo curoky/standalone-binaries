@@ -265,7 +265,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 
 | Package | macOS ARM64 |
 | --- | :---: |
-| `colima` | ✅ |
+| `colima` | 🩹 |
 | `lima` | ✅ |
 
 平台接线数据来源：[上游选择](../packages/upstream.nix)、[本地接线](../packages/default.nix)及

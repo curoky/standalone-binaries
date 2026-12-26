@@ -427,10 +427,6 @@
       isStatic = false;
     };
   };
-  colima = {
-    platforms = [ "aarch64-darwin" ];
-    isStatic = false;
-  };
   croc = {
     "aarch64-darwin" = {
       isStatic = false;

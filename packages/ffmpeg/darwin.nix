@@ -9,8 +9,11 @@
 #    headless build too: its FFTW dependency also pulls in static OpenMP.
 # 3. OpenAPV emits only a dylib even in `pkgsStatic`; libssh, SRT and RIST
 #    fail FFmpeg's static configure probes, and stock static OpenSSL embeds Nix
-#    store resource paths on Darwin. Keeping any of them would either fail the
-#    build or retain Nix store/dylib references.
+#    store resource paths on Darwin. FFmpeg 9.1 also enables `withCurl` by
+#    default, whose static `libcurl` probe fails on Darwin (`curlMinimal` only
+#    works around missing `-liconv` via its own build-time `NIX_LDFLAGS`) and
+#    would pull in stock static OpenSSL. Keeping any of them would either fail
+#    the build or retain Nix store/dylib references.
 # 4. Static iconv/libxml2 compile paths to conversion tables and catalogs that
 #    this package does not ship. Disable iconv, XML and the dependent zvbi path.
 # 5. LAME's decoder adds an undeclared mpg123 dependency to `libmp3lame.a`.
@@ -36,6 +39,7 @@ let
       lame = callPackage ../regression/lame { };
       x265 = callPackage ../regression/x265 { multibitdepthSupport = false; };
       withOpenapv = false;
+      withCurl = false;
       withOpus = false;
       withDav1d = false;
       withFontconfig = false;

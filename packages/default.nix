@@ -200,6 +200,9 @@ let
   };
 
   darwin = {
+    # Native Go packages with build-closure workarounds.
+    colima = pkgs.callPackage ./regression/colima { };
+
     # Partial-static C packages.
     ffmpeg = pkgsStatic.callPackage ./ffmpeg/darwin.nix { };
     imagemagick = pkgsWithGraphite2.callPackage ./imagemagick/darwin.nix { };
