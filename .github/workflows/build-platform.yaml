@@ -18,6 +18,10 @@ on:
       push_exclude_pkgs:
         required: true
         type: string
+      max_parallel:
+        default: 256
+        required: false
+        type: number
       name:
         default: ''
         required: false
@@ -119,6 +123,7 @@ jobs:
       packages: write
     strategy:
       fail-fast: false
+      max-parallel: ${{ inputs.max_parallel }}
       matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7

@@ -136,6 +136,7 @@ jobs:
       artifact_suffix: ${{ matrix.artifact_suffix }}
       exclude_pkgs: ${{ matrix.exclude_pkgs }}
       push_exclude_pkgs: ${{ matrix.push_exclude_pkgs }}
+      max_parallel: ${{ matrix.max_parallel }}
       name: ${{ inputs.name || '' }}
       skip_discover: ${{ inputs.skip_discover || false }}
     secrets: inherit
