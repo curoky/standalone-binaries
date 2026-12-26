@@ -3,7 +3,8 @@
 [build.yaml](../.github/workflows/build.yaml) 调用
 [build-platform.yaml](../.github/workflows/build-platform.yaml)，各平台独立发现缺失包、
 构建并发布。平台、runner、tag suffix 和排除项统一来自
-[release-platforms.json](../.github/release-platforms.json)。
+[release-platforms.json](../.github/release-platforms.json)，同时声明各平台 matrix 并发上限
+`max_parallel`（`aarch64-darwin` 限 5 以匹配托管 macOS 并发配额，避免大批量任务排队超时取消）。
 每个平台使用独立 package matrix，避免单个 matrix 超过 GitHub 的 256 job 限制。
 
 ## Artifacts
