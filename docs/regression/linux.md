@@ -14,13 +14,17 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | --- | --- | --- | --- | --- | --- | --- |
 | `7zz` | 📌 `gcc15-pin` | ✅ | unstable 7zip 26.06 + GCC 16 链接 `7z.so` 时，x86_64 的静态 CRT 与 ARM64 的静态 libstdc++ 都有非 PIC 重定位 | 两个 Linux 架构用 unstable 构建并满足 musl-static portability | cdaea047fcab | `packages/upstream.nix`, `flake.nix` |
 | `autoconf` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/autoconf/` |
-| `aria2` | 📦 output 选择 | ❌ | 上游 out 只有 library metadata，x86_64 选择 bin 发布 aria2c | CLI output 是产品边界 | — | `packages/upstream.nix` |
+| `aria2` | 🩹 + 📦 本地 | 🟡 | x86_64 经由局部 `gnutls` scope 避开静态 `leancrypto` 引用检查；选择 bin 发布 aria2c 是产品边界 | `gnutls` scope 移除后切回 `packages/upstream.nix`；保留 bin output | cdaea047fcab | `packages/regression/gnutls/`, `packages/default.nix` |
 | `atop` | 🩹 + 📦 本地 | 🟡 | 显式启用 ncurses 宽字符声明；避开不支持静态构建的 systemd，服务由外部管理 | 上游正确启用宽字符声明后删除编译参数；保留无服务集成的输出 | cdaea047fcab | `packages/atop/` |
 | `atuin` | 🩹 本地 | ✅ | SQLx proc macro 的 host 库错选；显式提供 native pkg-config/SQLite/OpenSSL/zlib；Luau 静态 libstdc++ 还需 target static relocation（上游 18.28.0 已默认 `doCheck = false`，移除冗余的 `RUSTDOCFLAGS` 与 `--test-threads=4`） | stock 正确区分 host/target 库且支持静态 C++ 链接，完整 artifact 与搬迁后的 history 操作通过后删除 | cdaea047fcab | `packages/regression/atuin/` |
 | `aardvark-dns` | 🩹 Podman 内部依赖 | ✅ | musl 无 `close_range` wrapper，patch 改用 raw syscall | 上游改用 musl-safe close_range 后删 patch | cdaea047fcab | `packages/regression/aardvark-dns/` |
 | `automake` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/automake/` |
 | `buildah` | 🩹 本地 | ✅ | 纯 Go OpenPGP 避开完整 GnuPG→OpenLDAP 的 musl-static Cyrus SASL 失败 | stock `buildah-unwrapped` 使用静态兼容的签名 backend 通过完整 artifact 流程 | cdaea047fcab | `packages/regression/buildah/` |
 | `graphite2-build-python` | 🩹 共享 producer scope | ✅ | FFmpeg、ImageMagick、Poppler、Tesseract 的组合 build-only Python 环境丢失 splice metadata，显式使用 native Python；native-input 门禁保留 | stock 正确选择 build-platform Python 后删除 override | — | `packages/regression/graphite2/`, `packages/default.nix` |
+| `gnutls` | 🩹 共享 producer scope | ✅ | GnuTLS 3.8.14 的 `disallowedReferences = [ leancrypto ]` 在 `pkgsStatic` 下误伤 `gnutls-dev`；静态目标清空该检查并保留 `withLeancrypto`，供 `aria2`、`qemu-user` 使用 | stock `pkgsStatic.gnutls` 通过输出引用检查且消费方完整 artifact 通过后删除 | cdaea047fcab | `packages/regression/gnutls/`, `packages/default.nix` |
+| `libbsd` | 🩹 共享 producer scope | ✅ | `explicit_bzero` 单测按 musl 静态 `SIGSTKSZ`（2048）分配 `sigaltstack`，在 AVX-512 宿主内核上小于最小信号栈；仅放大测试栈并保留全部 checks，供 `shadow`、`su`、`util-linux` 使用 | 上游按足够信号栈运行 `explicit_bzero` 且消费方完整 artifact 通过后删除 | cdaea047fcab | `packages/regression/libbsd/`, `packages/default.nix` |
+| `libressl` | 🩹 共享 producer scope | ✅ | `explicit_bzero` 单测按 musl 静态 `SIGSTKSZ`（2048）分配 `sigaltstack`，在 AVX-512 宿主内核上中止；仅放大测试栈并保留全部 CTest，供 `netcat`、`s6-networking` 使用 | 上游按足够信号栈运行 `explicit_bzero` 且消费方完整 artifact 通过后删除 | cdaea047fcab | `packages/regression/libressl/`, `packages/default.nix` |
+| `llhttp` | 🩹 共享 producer scope | ✅ | llhttp 9.5.0 在 x86_64 启用运行时 SSE4.2 调度并引用 `libgcc` 的 `__cpu_model`，导致 Rust musl `-nodefaultlibs` 静态链接 `libgit2`→`libllhttp.a` 失败；关闭 SSE4.2 调度，供 `eza`、`git-absorb` 使用 | stock `pkgsStatic.eza` 与 `git-absorb` 静态链接通过且完整 artifact 通过后删除 | cdaea047fcab | `packages/regression/llhttp/`, `packages/default.nix` |
 | `gdu` | 🩹 本地 | ✅ | 输出错误测试改用确定失败路径（6.0.0 已重构顶层分析器，移除 WaitGroup patch）；保留全部 checks | stock 错误路径测试不依赖根目录权限且完整 artifact 通过后删除 | cdaea047fcab | `packages/regression/gdu/` |
 | `git-lfs` | 🩹 本地 | ✅ | preBuild 与 goModules 的 man-page generator 需 native Go/CGO=0；仅关闭 CGO 仍继承 cross Go 外链默认值并缺 runtime/cgo 与 gcc；target 保持上游链接与 checks | stock generator 正确区分 host/target Go 配置后删除 | cdaea047fcab | `packages/regression/git-lfs/`, `packages/default.nix` |
 | `go-build-tool` | 🩹 公共 package-set patch | ✅ | 默认及版本化 `buildGoModule` 的 native Go 移除三个资源路径 patch；未移除时 Age 最终二进制仍嵌入失效的 tzdata/IANA store 路径 | stock native Go 不再向 consumer 嵌入 store 资源路径 | 2786a2a72088 | `packages/regression/go-build-tool/`, `packages/static-build-tools.nix` |
@@ -31,15 +35,15 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `clang21–22` | 🩹 + 📦 本地 | 🟡 | 移除 nixpkgs 的绝对 CLANG_RESOURCE_DIR，恢复 LLVM 相对资源定位；合并 out/lib 资源 | stock compiler 与 helpers 在搬迁后能编译包含 builtin headers 的源码后删除 override；保留完整输出 | — | `packages/clang/` |
 | `cloc` | 📦 本地 | ❌ | sibling Perl wrapper 使 install check 在无 sibling runtime 的沙箱中不可运行 | runtime packaging 与对应的 check 边界必须保留 | — | `packages/perlPackages/cloc.nix` |
 | `cmake_3_27_9` | 📌 源码版本 + 🩹 | 🟡 | 保留 cstdint patch 与 BUILD_TESTING=false；版本化 output 和禁用 OpenSSL/curses 是产品选择 | 上游支持该源码版本的编译和静态 shared-module tests 后删除构建修正 | 2786a2a72088 | `packages/cmake/3_27_9/` |
-| `cmake_4_1_2` | 📌 源码版本 + 🩹 | 🟡 | BUILD_TESTING=false 避开静态 CRT 的 shared-module 重定位失败；版本化 output、--no-system-libs 与禁用 OpenSSL/curses 是产品选择 | 上游支持静态 shared-module tests 后删除检查修正 | 2786a2a72088 | `packages/cmake/4_1_2/` |
+| `cmake_4_1_2` | 📌 源码版本 + 🩹 | 🟡 | BUILD_TESTING=false 避开静态 CRT 的 shared-module 重定位失败；版本化 output、--no-system-libs 与禁用 OpenSSL/curses 是产品选择 | 上游支持静态 shared-module tests 后删除检查修正 | cdaea047fcab | `packages/cmake/4_1_2/` |
 | `copyparty` | 📦 本地 | ❌ | 纯 Python + sibling runtime + 功能裁剪 | sibling runtime、依赖裁剪和功能边界属 packaging | — | `packages/pythonPackages/copyparty.nix` |
 | `crun` | 🩹 Podman 内部依赖 | 🟡 | 静态依赖裁剪避开 elfutils/systemd，namespace/cgroup checks 在 cross sandbox 中仍失败；Python bindings 使用上游默认值 | 逐项恢复 features/checks，保持 musl-static | cdaea047fcab | `packages/regression/crun/` |
 | `curl` | 📦 本地 | ❌ | 内置 CA bundle 与相对路径 wrapper | 自包含证书定位是 packaging | — | `packages/curl/` |
 | `dool` | 📦 本地 | ❌ | Python sibling runtime wrapper，默认追加 `--bytes` | runtime 与产品默认行为必须保留 | — | `packages/pythonPackages/dool.nix` |
-| `execline` | 🩹 本地 | 🟡 | 去 baked prefix patch | 输出无 store 路径 | 23bf3288d87f | `packages/s6Packages/execline.nix` |
+| `execline` | 🩹 本地 | 🟡 | 去 baked prefix patch | 输出无 store 路径 | cdaea047fcab | `packages/s6Packages/execline.nix` |
 | `exiftool` | 📦 本地 | ❌ | sibling Perl wrapper 与模块 bundling 使 install check 在构建沙箱中不可运行 | runtime packaging 与对应的 check 边界必须保留 | — | `packages/perlPackages/` |
 | `file` | 🩹 + 📦 本地 | 🟡 | version check 直指真实二进制；wrapper 相对定位 `magic.mgc` | 上游检查可兼容 wrapper 后删除检查修正；资源定位必须保留 | cdaea047fcab | `packages/file/` |
-| `ffmpeg` | 🩹 本地 | 🟡 | 裁剪 static-unsupported 依赖链、libbluray、LAME decoder、x265 multibit；修正 SoXR/libssh/SVT-AV1/x265 静态产物；Rubber Band 仅构建滤镜所需的库，Boost.Test 用静态测试入口 | 逐 feature 恢复并去掉依赖 override，保持 musl-static、无 store 引用 | c555305170f8（Rubber Band） | `packages/regression/ffmpeg/linux.nix` |
+| `ffmpeg` | 🩹 本地 | 🟡 | 裁剪 static-unsupported 依赖链、libbluray、LAME decoder、x265 multibit；修正 libdvdread musl `off64_t` 与 SoXR/libssh/SVT-AV1/x265 静态产物；Rubber Band 仅构建滤镜所需的库，Boost.Test 用静态测试入口 | 逐 feature 恢复并去掉依赖 override，保持 musl-static、无 store 引用 | cdaea047fcab | `packages/regression/ffmpeg/linux.nix` |
 | `gdb` | 📌 `25.11` | ✅ | unstable 的 Expect 错选 target Tcl，正式 native-input 门禁失败，raw probe 仍链接失败于 `tclStubsPtr` | unstable 的 dejagnu/expect 可构建并通过最终 artifact 验证后删除 pin | cdaea047fcab | `packages/upstream.nix` |
 | `gh` | 🩹 本地 | ✅ | token refresh 测试加载 America/New_York；仅在 checks 提供 tzdata 和 ZONEINFO，避免依赖 compiler 内置 store 数据路径 | stock 显式提供测试时区数据且全部 checks/artifact 通过后删除 | 23bf3288d87f | `packages/regression/gh/` |
 | `git` | 🩹 本地 | 🟡 | musl install checks、error 符号与静态传递链接修正；去链接 flags 虽构建通过却丢失 HTTP helpers；保留相对资源 wrapper | 逐项删构建 workaround，保留 wrapper | cdaea047fcab | `packages/git/` |
@@ -59,7 +63,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `netron` | 📦 本地 | ❌ | wheel 重打包并绑定 sibling/宿主 Python | runtime packaging 必须保留 | — | `packages/pythonPackages/netron.nix` |
 | `nil` | 🩹 formatter 路径 | ✅ | nixpkgs 在编译期嵌入 nixfmt store 路径；清除该变量以恢复上游 PATH 默认值，nixfmt 仍需分别安装 | stock 默认 formatter 不依赖 store 路径，搬迁后的默认与显式配置格式化均通过后删除 | 2786a2a72088 | `packages/regression/nil/`, `packages/default.nix` |
 | `openssh_gssapi` | 🩹 + 📦 本地 | ❌ | 相对定位 helpers + 关预认证 sandbox（QEMU 拒 seccomp） | 可搬运 helper 定位与跨架构 SSH 必须保留 | — | `packages/openssh_gssapi/` |
-| `openssl` | 🩹 + 📦 本地 | 🟡 | c_rehash 的 binary wrapper 动态链接并硬编码 store 入口；打包 etc 配置，独立 shell 脚本以相对入口运行 openssl/rehash | stock wrapper 静态链接且能搬迁定位 openssl 与默认配置后删除包装 | 23bf3288d87f | `packages/openssl/` |
+| `openssl` | 🩹 + 📦 本地 | 🟡 | c_rehash 的 binary wrapper 动态链接并硬编码 store 入口；打包 etc 配置，独立 shell 脚本以相对入口运行 openssl/rehash | stock wrapper 静态链接且能搬迁定位 openssl 与默认配置后删除包装 | cdaea047fcab | `packages/openssl/` |
 | `pkgconf` | 📦 本地 | ❌ | 使用 unwrapped 入口避开 Nix cross wrapper；Linux 使用 Meson 参数设置 /usr、/usr/local 搜索目录与 personality 路径 | unwrapped 入口与 FHS 搜索目录是 standalone 产品配置 | — | `packages/pkgconf/` |
 | `poppler` | 🩹 + 📦 本地 | 🟡 | minimal CLI 避开 NSS/p11-kit，并补齐私有静态链接库；保留相对字体/数据包装，Linux 已恢复 OpenJPEG 与完整 checks | 静态链接修正逐项回归；minimal CLI profile 保留；可搬运资源打包保留 | cdaea047fcab | `packages/poppler/` |
 | `parallel` | 📦 本地 | ❌ | 多入口 sibling Perl wrappers | runtime packaging 必须保留 | — | `packages/perlPackages/parallel.nix` |
@@ -70,7 +74,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `podman5-rootless` | 📦 本地 | ❌ | per-user wrapper、宿主 ID-map 接口、状态与 s6 packaging | 独立 rootless 产品边界必须保留 | — | `packages/podman-rootless/` |
 | `podman6` | 📌 + 🩹 + 📦 本地 | 🟡 | 固定 6.1.0、去 systemd outputs、恢复静态 runc；packaging 与产品边界见 podman DESIGN.md | 分别回归编译修正；6.1.0 版本与 packaging 保留 | 2786a2a72088 | `packages/podman/DESIGN.md`、`packages/podman/podman6.nix` |
 | `podman6-rootless` | 📦 本地 | ❌ | per-user wrapper、宿主 ID-map 接口、状态与 s6 packaging | 独立 rootless 产品边界必须保留 | — | `packages/podman-rootless/` |
-| `postgresql` | 🩹 + 📦 本地 | 🟡 | `gccAsClang`、关 curl/gss、psql-only 边界 | 逐项删 workaround，保留 psql-only 输出 | 23bf3288d87f | `packages/postgresql/` |
+| `postgresql` | 🩹 + 📦 本地 | 🟡 | `gccAsClang`、关 curl/gss、psql-only 边界 | 逐项删 workaround，保留 psql-only 输出 | cdaea047fcab | `packages/postgresql/` |
 | `protobuf3_20` | 📌 `24.05` | ❌ | unstable 已删除该版本，去 pin 静默产出空包 | 只能改指现存别名（改变版本语义），不属去 pin 回归 | 624af665418d | `packages/upstream.nix` |
 | `protobuf3_21` | 📌 `24.05` | ❌ | unstable 已改 throwing alias，去 pin eval 报错 | 只能改指现存别名（改变版本语义），不属去 pin 回归 | 624af665418d | `packages/upstream.nix` |
 | `protobuf_23` | 📌 `24.05` | ❌ | unstable 已删除该版本，去 pin 静默产出空包 | 只能改指现存别名（改变版本语义），不属去 pin 回归 | 624af665418d | `packages/upstream.nix` |
@@ -92,22 +96,23 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `s6` | 🩹 本地 | 🟡 | 去 baked prefix patch | 输出无 store 路径 | 23bf3288d87f | `packages/s6Packages/s6.nix` |
 | `s6-linux-init` | 🩹 + 📦 本地 | 🟡 | 去 baked prefix patch + symlinkJoin | 产物与生成脚本无 store 路径 | 2786a2a72088 | `packages/s6Packages/s6-linux-init.nix` |
 | `s6-rc` | 🩹 本地 | 🟡 | 去 baked prefix patch | 产物与生成服务无 store 路径 | 2786a2a72088 | `packages/s6Packages/s6-rc.nix` |
-| `su` | 📦 output 选择 | ❌ | 与 `shadow` 分别发布上游 `su` 与 `out` output，不再合并命令集 | 独立包和 output 选择是产品边界；stock Shadow 已通过静态构建 | 2786a2a72088 | `packages/upstream.nix` |
+| `su` | 🩹 + 📦 本地 | 🟡 | x86_64 经由局部 `libbsd` scope 避开 AVX-512 下 `explicit_bzero` 信号栈中止；与 `shadow` 分别发布 `su` output 是产品边界 | `libbsd` scope 移除后切回 `packages/upstream.nix`；保留独立 output | cdaea047fcab | `packages/regression/libbsd/`, `packages/default.nix` |
 | `skaware-build-pkg-config` | 🩹 共享 producer scope | 🟡 | 整组 Skaware/s6 工具在局部 scope 注入无前缀 build-platform `pkg-config`（上游 `--with-pkgconfig=pkg-config` 找不到 cross 带前缀 wrapper）；保持原有各包输出与资源修正 | 上游改用带前缀 `PKG_CONFIG` 或无前缀 build-platform `pkg-config` 后删除 builder override | 23bf3288d87f | `packages/regression/skaware-build-tools/`, `packages/default.nix` |
 | `sudo` | 🩹 本地 | 🟡 | 去 pam（`--disable-pam`）纯静态；setuid 外部设置 | 上游 pam 可静态化后删 override；setuid 边界保留 | b4fd65b198c5 | `packages/regression/sudo/` |
 | `tesseract` | 🩹 + 📦 本地 | 🟡 | Graphite2 使用共享 native Python scope；真实二进制与中英文最高精度 tessdata_best 使用相对 wrapper，其他模型由外部 TESSDATA_PREFIX 提供 | Graphite2 producer 可回归；可搬运 tessdata 定位和默认模型必须保留 | e12c65a91594 | `packages/tesseract/`, `packages/regression/graphite2/` |
 | `tetragon` | 🩹 + 📦 本地 | 🟡 | Go 和 LLVM 仅在构建机运行；agent 从包内相对路径定位 BPF 对象 | 上游区分 native 构建工具后删除依赖修正；保留可搬迁的 BPF 对象定位 | c555305170f8 | `packages/tetragon/` |
 | `tmux-plugins` | 📦 本地 | ❌ | 独立发布 `.tmux.conf` 数据 | 数据 bundle 是产品 | — | `packages/tmux-plugins/` |
-| `util-linux` | 📦 output 选择 | ❌ | 上游 out 只有数据，x86_64 选择 bin 保留命令和被拆分的 helpers | 命令集 output 是产品边界 | — | `packages/upstream.nix` |
+| `util-linux` | 🩹 + 📦 本地 | 🟡 | x86_64 经由局部 `libbsd` scope 避开 AVX-512 下 `explicit_bzero` 信号栈中止；选择 bin 保留命令与 helpers 是产品边界 | `libbsd` scope 移除后切回 `packages/upstream.nix`；保留 bin output | cdaea047fcab | `packages/regression/libbsd/`, `packages/default.nix` |
 | `vim` | 📦 本地 | ❌ | wrapper 相对设置 `VIMRUNTIME` | 可搬运 runtime 定位必须保留 | — | `packages/vim/` |
 | `vim-plugins` | 📦 本地 | ❌ | 聚合固定 Vim plugins | plugin bundle 是产品 | — | `packages/vim-plugins/` |
 | `wget` | 🩹 + 📦 本地 | 🟡 | `doCheck=false`（fuzzer segfault）+ CA wrapper packaging | 恢复 checks/build tool 后保留 CA packaging | cdaea047fcab | `packages/wget/` |
-| `zsh` | 🩹 + 📦 本地 | 🟡 | 常用 optional modules 改为 `link=either`，支持 PTY、文件访问、PCRE、FD 等待与 profiling；FPATH wrapper/zshenv packaging | 上游静态包提供所选 modules 并通过功能验证后删 patch，保留 packaging | 23bf3288d87f | `packages/zsh/` |
+| `zsh` | 🩹 + 📦 本地 | 🟡 | 常用 optional modules 改为 `link=either`，支持 PTY、文件访问、PCRE、FD 等待与 profiling；FPATH wrapper/zshenv packaging | 上游静态包提供所选 modules 并通过功能验证后删 patch，保留 packaging | cdaea047fcab | `packages/zsh/` |
 | `zsh-plugins` | 📦 本地 | ❌ | 聚合 oh-my-zsh、plugins，并预生成 atuin/starship plugin | plugin bundle 与预生成 shell integration 是产品 | — | `packages/zsh-plugins/` |
 | `gd` (graphviz 内部) | 🩹 内部依赖 | ✅ | 关闭无法静态构建的 Xorg/image/fontconfig features（stock `libavif` → `libyuv` 静态构建失败） | stock 对应 static features 构建和链接通过后逐项恢复 | cdaea047fcab | `packages/graphviz/` |
-| `lame` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | decoder 向 archive 添加未声明的 mpg123 依赖；保留 MP3 encoder | stock decoder 正确声明 static 依赖且 FFmpeg artifact 通过后恢复 | 23bf3288d87f | `packages/regression/lame/` |
-| `libssh` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | libssh.pc 遗漏 crypto/zlib/libsodium 私有依赖 | stock static pkg-config 完整且 FFmpeg artifact 通过后删除 | 23bf3288d87f | `packages/regression/ffmpeg/linux.nix` |
+| `lame` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | decoder 向 archive 添加未声明的 mpg123 依赖；保留 MP3 encoder | stock decoder 正确声明 static 依赖且 FFmpeg artifact 通过后恢复 | cdaea047fcab | `packages/regression/lame/` |
+| `libdvdread` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | 7.1.1 公开头文件 `dvd_filesystem.h` 漏掉 musl 的 `off64_t` typedef，导致 `libdvdnav` 编译失败 | stock `libdvdread` 兼容 musl 且 `libdvdnav`/FFmpeg artifact 通过后删除 | cdaea047fcab | `packages/regression/ffmpeg/linux.nix` |
+| `libssh` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | libssh.pc 遗漏 crypto/zlib/libsodium 私有依赖 | stock static pkg-config 完整且 FFmpeg artifact 通过后删除 | cdaea047fcab | `packages/regression/ffmpeg/linux.nix` |
 | `potrace` (imagemagick 内部) | 🩹 内部依赖 | ✅ | cross getopt probe 误用不兼容 GCC 16 的 bundled getopt | stock 正确使用 musl getopt_long 且 ImageMagick artifact 通过后删除 | cdaea047fcab | `packages/imagemagick/linux.nix` |
-| `soxr` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | OpenMP 静态 metadata 遗漏 libgomp；暂禁 OpenMP | stock 私有链接依赖完整且 FFmpeg artifact 通过后恢复 | 23bf3288d87f | `packages/regression/ffmpeg/linux.nix` |
-| `svt-av1` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | LTO archive 无法通过 FFmpeg static link probe | stock LTO archive 可正确链接且 FFmpeg artifact 通过后恢复 | 23bf3288d87f | `packages/regression/ffmpeg/linux.nix` |
+| `soxr` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | OpenMP 静态 metadata 遗漏 libgomp；暂禁 OpenMP | stock 私有链接依赖完整且 FFmpeg artifact 通过后恢复 | cdaea047fcab | `packages/regression/ffmpeg/linux.nix` |
+| `svt-av1` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | LTO archive 无法通过 FFmpeg static link probe | stock LTO archive 可正确链接且 FFmpeg artifact 通过后恢复 | cdaea047fcab | `packages/regression/ffmpeg/linux.nix` |
 | `x265` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | stock postInstall 删除 static archive；FFmpeg 保留 8-bit profile | stock 安装 static archive 且 FFmpeg artifact 通过后删除 | — | `packages/regression/x265/` |

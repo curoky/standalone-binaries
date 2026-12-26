@@ -31,7 +31,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | --- | :---: | :---: | :---: |
 | `7zz` | ✅ 📌 | ✅ 📌 | ✅ |
 | `age` | ✅ | ✅ | ✅ |
-| `aria2` | ✅ | ✅ | ✅ 📌 |
+| `aria2` | 🩹 | ✅ | ✅ 📌 |
 | `atuin` | 🩹 | — | ✅ |
 | `autoconf` | 🩹 | — | 🩹 |
 | `automake` | 🩹 | — | 🩹 |
@@ -62,7 +62,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `docker-compose` | ✅ | ✅ | ✅ |
 | `dprint` | ✅ | ✅ | ✅ |
 | `exiftool` | 🩹 | — | 🩹 |
-| `eza` | ✅ | — | ✅ |
+| `eza` | 🩹 | — | ✅ |
 | `fd` | ✅ | ✅ | ✅ |
 | `ffmpeg` | 🩹 | — | 🩹 |
 | `file` | 🩹 | — | 🩹 |
@@ -78,7 +78,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `gh` | 🩹 | ✅ | ✅ |
 | `ghostscript` | 🩹 | — | 🩹 |
 | `git` | 🩹 | — | — |
-| `git-absorb` | ✅ | — | ✅ |
+| `git-absorb` | 🩹 | — | ✅ |
 | `git-extras` | ✅ | ✅ | ✅ |
 | `git-filter-repo` | 🩹 | — | 🩹 |
 | `git-lfs` | 🩹 | — | ✅ |
@@ -126,7 +126,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `ncdu_1` | ✅ | ✅ | ✅ |
 | `nerd-fonts-fira-code` | ✅ | ✅ | ✅ |
 | `nerd-fonts-ubuntu-mono` | ✅ | ✅ | ✅ |
-| `netcat` | ✅ | ✅ | ✅ |
+| `netcat` | 🩹 | ✅ | ✅ |
 | `netron` | 🩹 | — | 🩹 |
 | `nil` | 🩹 | 🩹 | — |
 | `ninja` | ✅ | ✅ | ✅ |
@@ -171,7 +171,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `ty` | ✅ | ✅ | ✅ |
 | `tzdata` | ✅ | ✅ | ✅ |
 | `unzip` | ✅ | ✅ | ✅ |
-| `util-linux` | ✅ | ✅ | ✅ |
+| `util-linux` | 🩹 | ✅ | ✅ |
 | `uv` | ✅ | ✅ | ✅ |
 | `vim` | 🩹 | — | 🩹 |
 | `vim-plugins` | 🩹 | — | 🩹 |
@@ -248,7 +248,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `python313` | 🩹 | — |
 | `python314` | 🩹 | — |
 | `python315` | 🩹 | — |
-| `qemu-user` | ✅ | ✅ |
+| `qemu-user` | 🩹 | ✅ |
 | `s6` | 🩹 | — |
 | `s6-dns` | 🩹 | — |
 | `s6-linux-init` | 🩹 | — |
@@ -256,9 +256,9 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `s6-networking` | 🩹 | — |
 | `s6-portable-utils` | 🩹 | — |
 | `s6-rc` | 🩹 | — |
-| `shadow` | ✅ | — |
+| `shadow` | 🩹 | — |
 | `strace` | ✅ | ✅ |
-| `su` | ✅ | — |
+| `su` | 🩹 | — |
 | `tetragon` | 🩹 | — |
 
 ## macOS only

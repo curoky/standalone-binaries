@@ -85,7 +85,12 @@
   lsof = { };
   m4 = { };
   ncdu_1 = { };
-  netcat = { };
+  netcat = {
+    platforms = [
+      "aarch64-linux"
+      "aarch64-darwin"
+    ];
+  };
   ninja = { };
   openssl = {
     output = [ "bin" ];
@@ -119,23 +124,16 @@
   sqlite = {
     output = [ "bin" ];
   };
-  shadow = {
-    platforms = [ "x86_64-linux" ];
-  };
-  "shadow.su" = {
-    platforms = [ "x86_64-linux" ];
-    output = [ "su" ];
-    alias = "su";
-  };
   tree = { };
   tzdata = {
     output = [ "out" ];
   };
   unzip = { };
   util-linux = {
-    "x86_64-linux" = {
-      output = [ "bin" ];
-    };
+    platforms = [
+      "aarch64-linux"
+      "aarch64-darwin"
+    ];
   };
   xxd = { };
   xz = {
@@ -175,17 +173,11 @@
   };
   dprint = { };
   eza = {
-    platforms = [
-      "x86_64-linux"
-      "aarch64-darwin"
-    ];
+    platforms = [ "aarch64-darwin" ];
   };
   fd = { };
   git-absorb = {
-    platforms = [
-      "x86_64-linux"
-      "aarch64-darwin"
-    ];
+    platforms = [ "aarch64-darwin" ];
   };
   mcfly = { };
   miniserve = { };
@@ -323,10 +315,7 @@
     ];
   };
   qemu-user = {
-    platforms = [
-      "x86_64-linux"
-      "aarch64-linux"
-    ];
+    platforms = [ "aarch64-linux" ];
   };
   strace = {
     platforms = [
@@ -684,9 +673,10 @@
 
   ## ---- cross-platform with per-platform overrides -----------------------
   aria2 = {
-    "x86_64-linux" = {
-      output = [ "bin" ];
-    };
+    platforms = [
+      "aarch64-linux"
+      "aarch64-darwin"
+    ];
     "aarch64-darwin" = {
       version = "24.11";
       output = [ "bin" ];

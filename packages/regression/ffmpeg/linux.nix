@@ -28,6 +28,9 @@
 # 12. Build only the Rubber Band library: Vamp requires a shared SDK. Use
 #     header-only Boost.Test so checks don't require a shared Boost library
 #     or a musl signal stack that may be smaller than the kernel minimum.
+# 13. libdvdread 7.1.1's public `dvd_filesystem.h` defines `off64_t` for glibc,
+#     MSVC, Apple and BSD, but omits musl when `<sys/types.h>` was included
+#     earlier, breaking libdvdnav compilation. Add the musl `off_t` typedef.
 #
 # Restore each feature independently when its complete dependency chain builds
 # as musl-static and the resulting artifact has no Nix store references.
@@ -35,14 +38,26 @@
   ffmpeg-headless,
   callPackage,
   lib,
+  libdvdnav,
+  libdvdread,
   libssh,
   rubberband,
   soxr,
   svt-av1,
 }:
 
+let
+  fixedLibdvdread = libdvdread.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace src/dvdread/dvd_filesystem.h \
+        --replace-fail '#elif defined(__APPLE__)' '#elif !defined(__GLIBC__) || defined(__APPLE__)'
+    '';
+  });
+in
 ffmpeg-headless.override {
   lame = callPackage ../lame { };
+  libdvdread = fixedLibdvdread;
+  libdvdnav = libdvdnav.override { libdvdread = fixedLibdvdread; };
   libssh = libssh.overrideAttrs (old: {
     postFixup = old.postFixup + ''
       substituteInPlace $dev/lib/pkgconfig/libssh.pc \

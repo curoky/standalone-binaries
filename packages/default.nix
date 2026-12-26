@@ -19,7 +19,13 @@ let
     inherit pkgsStatic;
     nativePkgs = pkgs;
   };
-  skawarePackages = pkgsStatic.callPackage ./regression/skaware-build-tools { nativePkgs = pkgs; };
+  pkgsWithGnutls = import ./regression/gnutls { inherit pkgsStatic lib; };
+  pkgsWithLibbsd = import ./regression/libbsd { inherit pkgsStatic lib; };
+  pkgsWithLibressl = import ./regression/libressl { inherit pkgsStatic lib; };
+  pkgsWithLlhttp = import ./regression/llhttp { inherit pkgsStatic lib; };
+  skawarePackages = pkgsWithLibressl.callPackage ./regression/skaware-build-tools {
+    nativePkgs = pkgs;
+  };
 
   common = {
     # Resource bundles.
@@ -222,12 +228,20 @@ let
   };
 
   x86_64-linux = {
+    aria2 = lib.getOutput "bin" pkgsWithGnutls.aria2;
+    eza = pkgsWithLlhttp.eza;
     git = pkgsStatic.callPackage ./git { };
+    git-absorb = pkgsWithLlhttp.git-absorb;
+    netcat = pkgsWithLibressl.netcat;
     inherit nil;
     python311 = mkPython {
       python = pkgsStatic.python311;
       setupLocal = ./pythonPackages/python/311/Setup.local;
     };
+    qemu-user = pkgsWithGnutls.qemu-user;
+    shadow = pkgsWithLibbsd.shadow;
+    su = lib.getOutput "su" pkgsWithLibbsd.shadow;
+    util-linux = lib.getOutput "bin" pkgsWithLibbsd.util-linux;
   };
 in
 if system == "aarch64-linux" then
