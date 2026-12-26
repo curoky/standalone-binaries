@@ -8,6 +8,10 @@ let
     inherit pkgsStatic;
     nativePkgs = pkgs;
   };
+  gnutlsPkgs = import ../packages/regression/gnutls { inherit pkgsStatic lib; };
+  libbsdPkgs = import ../packages/regression/libbsd { inherit pkgsStatic lib; };
+  libresslPkgs = import ../packages/regression/libressl { inherit pkgsStatic lib; };
+  llhttpPkgs = import ../packages/regression/llhttp { inherit pkgsStatic lib; };
   skaware = pkgsStatic.callPackage ../packages/regression/skaware-build-tools { nativePkgs = pkgs; };
   hasInput = expected: inputs: builtins.any (input: input.drvPath == expected.drvPath) inputs;
   failures = lib.runTests {
@@ -31,6 +35,26 @@ let
     };
     testGraphiteScopeLeavesNativeProducerUnchanged = {
       expr = graphitePkgs.buildPackages.graphite2.drvPath == pkgsStatic.buildPackages.graphite2.drvPath;
+      expected = true;
+    };
+    testNewProducerScopesLeaveNativeProducersUnchanged = {
+      expr =
+        gnutlsPkgs.buildPackages.gnutls.drvPath == pkgsStatic.buildPackages.gnutls.drvPath
+        && libbsdPkgs.buildPackages.libbsd.drvPath == pkgsStatic.buildPackages.libbsd.drvPath
+        && libresslPkgs.buildPackages.libressl.drvPath == pkgsStatic.buildPackages.libressl.drvPath
+        && llhttpPkgs.buildPackages.llhttp.drvPath == pkgsStatic.buildPackages.llhttp.drvPath;
+      expected = true;
+    };
+    testGnutlsScopeClearsDisallowedReferencesOnStatic = {
+      expr = gnutlsPkgs.gnutls.disallowedReferences or [ ];
+      expected = [ ];
+    };
+    testNewProducerScopesOverrideStaticTarget = {
+      expr =
+        gnutlsPkgs.gnutls.drvPath != pkgsStatic.gnutls.drvPath
+        && libbsdPkgs.libbsd.drvPath != pkgsStatic.libbsd.drvPath
+        && libresslPkgs.libressl.drvPath != pkgsStatic.libressl.drvPath
+        && llhttpPkgs.llhttp.drvPath != pkgsStatic.llhttp.drvPath;
       expected = true;
     };
     testSkawareToolsUseNativePkgConfig = {
