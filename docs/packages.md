@@ -18,6 +18,8 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 `gnupg` 使用上游 `gnupgMinimal`，仅附带 `gpg`，不附带 `gpg-agent`、`pinentry` 或
 `dirmngr`；可独立执行公钥导入、加密和验签，不提供自包含的私钥签名与解密能力。
 `nil` 的两个 Linux 版本默认从 `PATH` 查找另行安装的 `nixfmt`，无需额外 LSP formatter 配置。
+`pixi` 使用解包后的上游二进制，默认采用 `rustls` 内置 `webpki` 根证书（如需系统或自定义 CA，
+可设置 `PIXI_TLS_ROOT_CERTS=system` 或 `SSL_CERT_FILE`）；静态 musl 版本通过外部命令回退探测 `__glibc` 与 GPU 虚拟包。
 `yq` 是 mikefarah/yq 的 Go 版，对应 nixpkgs `yq-go`，不是 Python/jq wrapper 版。
 `zsh` 提供 PTY、文件属性与内容读取、PCRE、FD 等待和函数性能分析模块；Linux 版本
 将这些模块静态内建，支持 `zsh-autosuggestions` 的 `completion` 策略、Oh My Zsh 的
@@ -136,6 +138,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `parallel` | 🩹 | — | 🩹 |
 | `patchelf` | ✅ 📌 | — | ✅ |
 | `perl` | 🩹 | — | 🩹 |
+| `pixi` | ✅ | ✅ | ✅ |
 | `pkgconf` | 🩹 | — | 🩹 |
 | `pnpm` | 🩹 | — | ✅ |
 | `poppler` | 🩹 | — | 🩹 |

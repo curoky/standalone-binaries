@@ -187,6 +187,7 @@
   };
   mcfly = { };
   miniserve = { };
+  pixi = { };
   pnpm = {
     platforms = [ "aarch64-darwin" ];
   };
