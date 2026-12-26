@@ -187,6 +187,7 @@
   };
   mcfly = { };
   miniserve = { };
+  pixi = { };
   pnpm = {
     platforms = [ "aarch64-darwin" ];
   };
@@ -200,6 +201,7 @@
   ruff = { };
   starship = { };
   tokei = { };
+  ty = { };
   uv = { };
   watchexec = { };
   yazi-unwrapped = {
