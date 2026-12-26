@@ -1,11 +1,7 @@
 # Stock pkgsStatic ImageMagick enables FFTW on Darwin. FFTW propagates static
 # OpenMP, whose current package graph reaches a broken target Python and makes
 # ImageMagick fail during evaluation. FFTW is an optional acceleration feature;
-# keep all image-format delegates and disable only it. shared-mime-info's
-# fetchFromGitLab source also fails while Nix imports its extracted calc.sct
-# fixture into the Darwin store. Keep the same verified upstream archive as a
-# flat fixed-output source so stdenv extracts it inside the package build, and
-# apply it to the static librsvg delegate and DjVu's native librsvg build tool.
+# keep all image-format delegates and disable only it.
 # Earlier Meson cross files used the unrecognized "arm64" CPU family. The
 # current generator emits "aarch64" but still omits "macos" subsystem and ObjC
 # configuration. Keep the local cross file until removal is built and run on
@@ -41,8 +37,6 @@
   cairo,
   dav1d,
   dejavu_fonts,
-  djvulibre,
-  fetchurl,
   fontconfig,
   gdk-pixbuf,
   glib,
@@ -85,25 +79,9 @@ let
   replaceInput =
     pname: replacement:
     builtins.map (input: if (input.pname or null) == pname then replacement else input);
-  sharedMimeInfoSource = fetchurl {
-    url = "https://gitlab.freedesktop.org/api/v4/projects/xdg%2Fshared-mime-info/repository/archive.tar.gz?sha=refs%2Ftags%2F2.5.1";
-    name = "shared-mime-info-2.5.1.tar.gz";
-    hash = "sha256-wCXuYyFwDwsv1o/DwJZvo99k9luJDQ/K3abGSoa10xM=";
+  staticSharedMimeInfo = shared-mime-info.override {
+    glib = glibWithMesonCpuFamily;
   };
-  nativeSharedMimeInfo = buildPackages.shared-mime-info.overrideAttrs {
-    src = sharedMimeInfoSource;
-  };
-  nativeLibrsvgWithArchiveSource = buildPackages.librsvg.override {
-    shared-mime-info = nativeSharedMimeInfo;
-  };
-  staticSharedMimeInfo =
-    (shared-mime-info.override {
-      glib = glibWithMesonCpuFamily;
-      shared-mime-info = nativeSharedMimeInfo;
-    }).overrideAttrs
-      {
-        src = sharedMimeInfoSource;
-      };
   fontconfigWithXlocale = callPackage ../regression/fontconfig { };
   cairoWithFontconfig = cairo.override {
     fontconfig = fontconfigWithXlocale;
@@ -146,16 +124,13 @@ let
         mesonFlags = (oldAttrs.mesonFlags or [ ]) ++ [ "--cross-file=${aarch64MesonCpuFamily}" ];
         nativeBuildInputs = replaceInput "glib" buildPackages.glib (oldAttrs.nativeBuildInputs or [ ]);
       });
-  librsvgWithArchiveSource = librsvg.override {
+  librsvgWithDeps = librsvg.override {
     cairo = cairoWithFontconfig;
     dav1d = dav1dWithMesonCpuFamily;
     gdk-pixbuf = gdkPixbufWithGlib;
     glib = glibWithMesonCpuFamily;
     pango = pangoWithFontconfig;
     shared-mime-info = staticSharedMimeInfo;
-  };
-  djvulibreWithArchiveSource = djvulibre.override {
-    librsvg = nativeLibrsvgWithArchiveSource;
   };
   aarch64MesonCpuFamily = writeText "aarch64-cross-file.conf" ''
     [host_machine]
@@ -208,7 +183,6 @@ let
   };
 in
 (imagemagick.override {
-  djvulibre = djvulibreWithArchiveSource;
   fftwSupport = false;
   fontconfig = fontconfigWithXlocale;
   libheif = libheifWithDav1d;
@@ -216,7 +190,7 @@ in
   liblqr1 = liblqrWithGlib;
   libraw = librawWithoutExamples;
   libraqm = libraqmWithHarfbuzz;
-  librsvg = librsvgWithArchiveSource;
+  librsvg = librsvgWithDeps;
   pango = pangoWithFontconfig;
 }).overrideAttrs
   (oldAttrs: {
