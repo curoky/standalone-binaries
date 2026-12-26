@@ -51,7 +51,7 @@ let
 in
 (git.override {
   pythonSupport = false;
-  nlsSupport = false;
+  withGettext = false;
   perlSupport = false;
   withManual = false;
 }).overrideAttrs
