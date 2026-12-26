@@ -40,6 +40,7 @@ let
     testNewProducerScopesLeaveNativeProducersUnchanged = {
       expr =
         gnutlsPkgs.buildPackages.gnutls.drvPath == pkgsStatic.buildPackages.gnutls.drvPath
+        && gnutlsPkgs.buildPackages.leancrypto.drvPath == pkgsStatic.buildPackages.leancrypto.drvPath
         && libbsdPkgs.buildPackages.libbsd.drvPath == pkgsStatic.buildPackages.libbsd.drvPath
         && libresslPkgs.buildPackages.libressl.drvPath == pkgsStatic.buildPackages.libressl.drvPath
         && llhttpPkgs.buildPackages.llhttp.drvPath == pkgsStatic.buildPackages.llhttp.drvPath;
@@ -49,9 +50,16 @@ let
       expr = gnutlsPkgs.gnutls.disallowedReferences or [ ];
       expected = [ ];
     };
+    testGnutlsUsesLeancryptoScope = {
+      expr = hasInput gnutlsPkgs.leancrypto (
+        gnutlsPkgs.gnutls.buildInputs ++ gnutlsPkgs.gnutls.propagatedBuildInputs
+      );
+      expected = true;
+    };
     testNewProducerScopesOverrideStaticTarget = {
       expr =
         gnutlsPkgs.gnutls.drvPath != pkgsStatic.gnutls.drvPath
+        && gnutlsPkgs.leancrypto.drvPath != pkgsStatic.leancrypto.drvPath
         && libbsdPkgs.libbsd.drvPath != pkgsStatic.libbsd.drvPath
         && libresslPkgs.libressl.drvPath != pkgsStatic.libressl.drvPath
         && llhttpPkgs.llhttp.drvPath != pkgsStatic.llhttp.drvPath;
