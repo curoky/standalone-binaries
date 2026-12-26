@@ -111,15 +111,11 @@
   qpdf = {
     output = [ "bin" ];
   };
-  # nixpkgs#586590 已进入 unstable；x86_64-linux 已切回默认 unstable，aarch64-linux 待 ARM64 验证后去掉 master pin。
   rsync = {
     platforms = [
       "x86_64-linux"
       "aarch64-linux"
     ];
-    "aarch64-linux" = {
-      version = "master";
-    };
   };
   sqlite = {
     output = [ "bin" ];

@@ -91,7 +91,6 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `radare2` | 📦 本地 | ❌ | stock 编译通过，但 baked prefix 使搬迁后类型库缺失；相对 wrapper 设置原生 `R2_PREFIX` | 上游按 executable 相对定位 SDB 数据后再评估包装 | — | `packages/radare2/` |
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
 | `rizin` | 🩹 + 📦 本地 | 🟡 | native Python/Perl/CC、wrap 与 libdemangle 静态构建修正；恢复上游 portable 路径和相对 Meson 目录，x86.as 使用包内静态 GNU assembler | 上游逐项补齐后删除构建修正；保留资源和 helper portability | cdaea047fcab | `packages/rizin/` |
-| `rsync` | 📌 `master`（仅 `aarch64-linux`） | ✅ | unstable 已包含 nixpkgs#586590 的静态 IDN/t_acl 与交叉测试修复，`x86_64-linux` 已切回默认 unstable；`aarch64-linux` 暂留 `master` pin 待 ARM64 验证 | `aarch64-linux` 用 unstable 完成完整 artifact 与搬迁运行验证后去 pin | cdaea047fcab | `packages/upstream.nix`, `flake.lock` |
 | `rumdl` | 🩹 本地 | ✅ | LSP code-block 测试调用 host `rustc` 编译临时 fixture 时找不到无前缀 `cc`；仅在 `preCheck` 追加 `buildPackages.stdenv.cc/bin` 到 `PATH`（避免 `nativeCheckInputs` 的 setup hook 污染 proc-macro 静态链接） | stock `pkgsCross` musl `pkgsStatic.rumdl` 无需额外 PATH 修正即通过全部 checks 与 artifact 校验后删除 | cdaea047fcab | `packages/regression/rumdl/`, `packages/default.nix` |
 | `s6` | 🩹 本地 | 🟡 | 去 baked prefix patch | 输出无 store 路径 | cdaea047fcab | `packages/s6Packages/s6.nix` |
 | `s6-linux-init` | 🩹 + 📦 本地 | 🟡 | 去 baked prefix patch + symlinkJoin | 产物与生成脚本无 store 路径 | cdaea047fcab | `packages/s6Packages/s6-linux-init.nix` |
