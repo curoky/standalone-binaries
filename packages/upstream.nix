@@ -199,6 +199,9 @@
     ];
   };
   ruff = { };
+  rumdl = {
+    platforms = [ "aarch64-darwin" ];
+  };
   starship = { };
   tokei = { };
   ty = { };

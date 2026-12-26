@@ -14,6 +14,7 @@ let
   gpgme = pkgsStatic.callPackage ./regression/gpgme { };
   aardvark-dns = pkgsStatic.callPackage ./regression/aardvark-dns { };
   nil = pkgsStatic.callPackage ./regression/nil { };
+  rumdl = pkgsStatic.callPackage ./regression/rumdl { };
   pkgsWithGraphite2 = import ./regression/graphite2 {
     inherit pkgsStatic;
     nativePkgs = pkgs;
@@ -85,6 +86,7 @@ let
     atuin = pkgsStatic.callPackage ./regression/atuin { nativePkgs = pkgs; };
     mise = pkgsStatic.callPackage ./mise { };
     pnpm = pkgsStatic.callPackage ./regression/pnpm/linux.nix { };
+    inherit rumdl;
 
     # Perl.
     perl = pkgsStatic.callPackage ./perlPackages/perl/linux.nix { };
@@ -229,7 +231,9 @@ let
   };
 in
 if system == "aarch64-linux" then
-  { inherit nil; }
+  {
+    inherit nil rumdl;
+  }
 else
   mergePackageSets system {
     inherit common;
