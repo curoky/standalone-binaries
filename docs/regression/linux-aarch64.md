@@ -32,6 +32,7 @@ host `rustc` 时找不到无前缀 `cc`。不启用公共 producer overlay；删
 | `gotools` | ⏸️ 停用 aarch64 | 🟡 | stock asmdecl 测试混用 target CC，ARM GCC 收到不支持的 `-m64` | stock 使用正确的测试编译环境且完整 checks/artifact 通过后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `imagemagick` | ⏸️ 停用 aarch64 | 🟡 | stock Potrace cross configure 误用 bundled getopt，且四项可选 delegate 静态构建失败；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | — | `packages/default.nix`, `packages/imagemagick/` |
 | `patchelf` | 📌 `25.05` + ⏸️ 停用 aarch64 | 🟡 | unstable checks 构建测试共享库时找不到 `-lbar` 与 `-lbar-scoped`；x86_64 仍走 `25.05` pin | unstable 完整构建及 artifact 校验通过后恢复 | f4a03c008967 | `packages/upstream.nix` |
+| `pixi` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 在 ARM64 musl 构建期，cc-rs 找不到 `aarch64-linux-gnu-gcc`（exit 101） | stock 包无需本地修正完成构建及 artifact 校验后恢复 | cdaea047fcab | `packages/upstream.nix` |
 | `pnpm` | ⏸️ 停用 aarch64 | ❌ | ARM64 Linux 不再作为 pnpm 的发布目标 | 重新纳入产品范围且 stock 包完整构建及 artifact 校验通过后恢复 | — | `packages/upstream.nix` |
 | `python311` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 带动态 ELF `lib-dynload/*.so`，不满足 Linux 纯静态产物约束 | stock artifact 不再包含动态 ELF 后恢复 | b4fd65b198c5 | `packages/upstream.nix` |
 | `s6-dns` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要 skaware pkg-config producer override；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | f4a03c008967 | `packages/upstream.nix` |
@@ -39,5 +40,6 @@ host `rustc` 时找不到无前缀 `cc`。不启用公共 producer overlay；删
 | `s6-networking` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要 skaware pkg-config producer override；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `s6-portable-utils` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要 skaware pkg-config producer override；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `tesseract` | ⏸️ 停用 aarch64 | 🟡 | stock wrapper 归档后递归调用自身且 tessdata 路径失效；共享 x86_64 包装尚未在 ARM64 验证 | stock 或共享包装能以相对路径找到真实二进制和 tessdata 并完成 OCR 后恢复 | b4fd65b198c5 | `packages/default.nix`, `packages/tesseract/` |
+| `ty` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 在 `ubuntu-24.04-arm` runner 连续两次构建约 16.5 分钟时被 shutdown signal（exit 143）终止 | stock 包无需本地修正完成 ARM64 CI 构建及 artifact 校验后恢复 | cdaea047fcab | `packages/upstream.nix` |
 | `git-lfs` | ⏸️ 停用 aarch64 | 🟡 | man-page generator 继承 cross Go 的外链默认值却缺 native CC；stock ARM 同样使用 cross builder | stock generator 正确区分 host/target，完整 checks/artifact 通过后恢复 | — | `packages/upstream.nix`, `packages/regression/git-lfs/` |
 | `ripgrep` | ⏸️ 停用 aarch64 | 🟡 | stock Rust target 直接链接 PCRE2 static archive，与 Bat/Eza 的 ARM JIT `__clear_cache` 链接故障同类；按构建风险停用，未在当前 ARM 目标实测 | stock Rust/PCRE2 链接和完整 artifact 验证通过后恢复 | — | `packages/upstream.nix` |
