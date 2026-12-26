@@ -201,6 +201,7 @@
   ruff = { };
   starship = { };
   tokei = { };
+  ty = { };
   uv = { };
   watchexec = { };
   yazi-unwrapped = {
