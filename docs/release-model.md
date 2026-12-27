@@ -100,7 +100,7 @@ Cache 不自行签名。CI 仅把固定 loopback URL
 
 ## Cache cleanup
 
-[prune-nix-cache.yaml](../.github/workflows/prune-nix-cache.yaml) 只允许手动触发，固定
+[prune-nix-cache.yaml](../.github/workflows/prune-nix-cache.yaml) 每周定时触发并支持手动触发，固定
 checkout master，完整 eval 全平台 `gcRoots`。每个平台是去重的 store path 列表，
 包含发布包的 out、archive、source（包括慢包、排除聚合输出）和选定中间输出。
 Eval 失败不删除。当前 roots 可达 closure 清除失联标记并保留，不可达条目自首次失联起经
