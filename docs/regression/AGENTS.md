@@ -34,7 +34,7 @@
 ## Updating records
 
 新增或改变定制时同步对应行。移除步骤按
-[maintain-packages](../../.agents/skills/maintain-packages/SKILL.md) 执行。
+[regress-customizations](../../.agents/skills/regress-customizations/SKILL.md) 执行。
 
 批量处理先取候选：
 

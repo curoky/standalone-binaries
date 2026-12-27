@@ -1,0 +1,4 @@
+interface:
+  display_name: "Regress Customizations"
+  short_description: "验证并移除过时的本地 patch、override、pin 或恢复停用平台"
+  default_prompt: "Use $regress-customizations to test and remove obsolete local patches or pins against the current lock."

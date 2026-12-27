@@ -1,0 +1,4 @@
+interface:
+  display_name: "Operate Release CI"
+  short_description: "触发和排查构建、中间缓存预热、工具发布与 GHCR 清理 workflow"
+  default_prompt: "Use $operate-release-ci to inspect, trigger, or troubleshoot the release and cache workflows."

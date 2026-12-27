@@ -1,0 +1,4 @@
+interface:
+  display_name: "Update Nixpkgs"
+  short_description: "更新 nixpkgs channel lock，评估中间缓存并修复升级破坏"
+  default_prompt: "Use $update-nixpkgs to refresh the target nixpkgs channel lock and restore any broken packages."

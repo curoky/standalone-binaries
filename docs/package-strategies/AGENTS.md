@@ -1,7 +1,10 @@
 # Package builds
 
-本目录说明构建方式和运行边界。接入、修复及删除定制按
-[maintain-packages](../../.agents/skills/maintain-packages/SKILL.md) 执行；
+本目录说明构建方式和运行边界。常见包工作流分别按
+[add-package](../../.agents/skills/add-package/SKILL.md)、
+[fix-package](../../.agents/skills/fix-package/SKILL.md)、
+[update-nixpkgs](../../.agents/skills/update-nixpkgs/SKILL.md) 和
+[regress-customizations](../../.agents/skills/regress-customizations/SKILL.md) 执行；
 当前平台支持见[支持表](../packages.md)，待移除的修正见[定制记录](../regression/AGENTS.md)。
 
 ## Package sets
@@ -93,3 +96,44 @@ manifest、本地包、`static-overrides.nix` 和 native-input 检查。
 
 Channel 名见 `flake.nix`；probe 路径去掉版本号中的点，如 `25.11` 写作 `2511`。
 带点的嵌套 attr 不支持此入口，改用一次性 Nix 表达式或正式接线验证。
+
+## Verification
+
+```bash
+nix build .#packages.<system>.<name>
+nix build .#tarballs.<system>.<name> --out-link result-archive
+```
+
+把归档解压到不同目录后验证：
+
+- Linux：对入口和 helper 用 `file`、`readelf -l -d` 检查静态 ELF、无动态 interpreter
+  或依赖；musl 来源还需核对构建 package set。`file` 本身不能证明 libc 种类。
+- macOS：对所有 Mach-O 用 `otool -L` / `otool -l` 检查依赖和 rpath，修改 load command
+  后用 `codesign --verify --strict` 验证签名。
+- 功能 smoke test：运行 `--version` 及涉及改动的功能。Wrapper 必须验证资源、CA、helper
+  和同级 runtime；仅能启动不足以证明资源路径正确。确认无实际运行期 `/nix/store` 依赖。
+
+先验证受影响目标，再按影响范围运行包选择与 scope 门禁、`nix flake check --all-systems --no-build`、
+`nix build .#all-fast` 或对应组件测试。报告时写清执行平台、命令、成功/失败阶段和未验证项，
+将 eval、缓存命中、source 构建、artifact 校验与 smoke test 分开说明。
+
+## Syncing docs and metadata
+
+- 更新 derivation 头部的当前问题、修正与删除条件，删掉已失效的注释；wrapper、资源布局、
+  多版本输出和同级 runtime 另说明保留理由。
+- 同步[定制记录](../regression/AGENTS.md)与[支持表](../packages.md)：
+  - 支持表按软件自身支持范围和明确的产品族平台边界分为 Cross-platform、Linux-only 和
+    macOS-only；单纯构建失败或尚未接入只在对应平台标为 `—`，不改变分组。
+  - 支持表按平台接线标记上游、本地定制和 pin，默认发布排除项不单独标记；内部依赖不列入
+    支持表，独立工具以各自 workflow 为准。
+  - 核对各平台实际导出包名：
+
+    ```bash
+    nix eval --json .#sources \
+      --apply 'builtins.mapAttrs (_: builtins.attrNames)'
+    ```
+
+- 包名、平台或慢包范围变化时核对 [`.github/release-platforms.json`](../../.github/release-platforms.json)，
+  清理失效排除项；接线或 scope 变化时同步 [`lib/package-selection-tests.nix`](../../lib/package-selection-tests.nix)
+  与 [`lib/package-scope-tests.nix`](../../lib/package-scope-tests.nix)。
+- 修改共享规则或协议时更新其所属文档；不把包级流水写回根 `AGENTS.md`。

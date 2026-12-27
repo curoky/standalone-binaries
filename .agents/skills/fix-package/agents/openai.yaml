@@ -1,0 +1,4 @@
+interface:
+  display_name: "Fix Package"
+  short_description: "排查修复已有包的构建、运行或 CI 故障，以及停用平台或归档下线"
+  default_prompt: "Use $fix-package to diagnose and fix this package failure and verify the standalone artifacts."

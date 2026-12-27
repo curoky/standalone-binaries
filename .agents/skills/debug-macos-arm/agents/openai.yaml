@@ -1,0 +1,4 @@
+interface:
+  display_name: "Debug on macOS ARM64"
+  short_description: "使用 GitHub Actions macos-26 runner 进行 macOS ARM64 构建与验证"
+  default_prompt: "Use $debug-macos-arm to build and verify this change on a macOS ARM64 GitHub Actions runner."

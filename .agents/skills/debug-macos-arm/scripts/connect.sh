@@ -4,7 +4,9 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: connect.sh --runner <ubuntu-24.04-arm|macos-26> --ref <git-ref> [options]
+Usage: connect.sh --ref <git-ref> [options]
+
+Dispatches debug-macos-arm.yaml on macos-26 and connects via Upterm SSH.
 
 Options:
   --key <path>  SSH private key (default: /workspace/.secrets/github-actions-debug)
@@ -13,17 +15,12 @@ Options:
 EOF
 }
 
-runner=
 git_ref=
 key_path=/workspace/.secrets/github-actions-debug
 dry_run=false
 
 while (($#)); do
   case "$1" in
-    --runner)
-      runner=${2:?missing value for --runner}
-      shift 2
-      ;;
     --ref)
       git_ref=${2:?missing value for --ref}
       shift 2
@@ -47,14 +44,6 @@ while (($#)); do
       ;;
   esac
 done
-
-case "$runner" in
-  ubuntu-24.04-arm|macos-26) ;;
-  *)
-    echo "--runner must be ubuntu-24.04-arm or macos-26" >&2
-    exit 2
-    ;;
-esac
 
 if [[ -z "$git_ref" ]]; then
   echo "--ref is required" >&2
@@ -84,8 +73,8 @@ if ! git ls-remote --exit-code origin "$git_ref" >/dev/null; then
   exit 1
 fi
 
-printf 'repository: %s\nrunner: %s\nref: %s\n' \
-  "$repo" "$runner" "$git_ref"
+printf 'repository: %s\nrunner: macos-26\nref: %s\n' \
+  "$repo" "$git_ref"
 
 if [[ "$dry_run" == true ]]; then
   echo "dry-run complete; no workflow was dispatched"
@@ -93,13 +82,12 @@ if [[ "$dry_run" == true ]]; then
 fi
 
 session="trae-$(date -u +%Y%m%dT%H%M%SZ)-${RANDOM}"
-title="debug ARM $session on $runner"
+title="debug macOS ARM $session"
 artifact="upterm-$session"
 
-gh workflow run debug-arm.yaml \
+gh workflow run debug-macos-arm.yaml \
   --repo "$repo" \
   --ref "$git_ref" \
-  -f "runner=$runner" \
   -f "session=$session" \
   -f "public_key=$public_key"
 
@@ -109,7 +97,7 @@ run_id=
 for _ in {1..120}; do
   runs=$(gh run list \
     --repo "$repo" \
-    --workflow debug-arm.yaml \
+    --workflow debug-macos-arm.yaml \
     --event workflow_dispatch \
     --limit 30 \
     --json databaseId,displayTitle)
@@ -165,6 +153,7 @@ if [[ ${#ssh_command[@]} -lt 2 || ${ssh_command[0]} != ssh ]]; then
   exit 1
 fi
 
+# shellcheck disable=SC2016
 echo 'connecting; run `touch "$GITHUB_WORKSPACE/continue"` before exiting to release the runner'
 cleanup
 trap - EXIT

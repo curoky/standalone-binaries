@@ -6,7 +6,7 @@ description: 将已定位的通用构建问题提交给 NixOS/nixpkgs，或处�
 # Submit nixpkgs fixes
 
 只提交在 nixpkgs 中独立成立的修复。本仓库的资源布局、wrapper 和产品默认值留在本仓库。
-本地包维护使用 [maintain-packages](../maintain-packages/SKILL.md)。
+本地包修复使用 [fix-package](../fix-package/SKILL.md)。
 
 ## 1. 复现与实现
 
@@ -26,7 +26,7 @@ description: 将已定位的通用构建问题提交给 NixOS/nixpkgs，或处�
 - 运行 formatter、`git diff --check`、相关测试和 `nixpkgs-review`。
   有 merge base 时使用 `nixpkgs-review rev HEAD`；浅 checkout 可改用完整基线和 `wip`。
 - 如实报告 cache hit、未执行的目标平台测试和无受影响 derivation 的结果。
-  需要 ARM 执行环境时使用 [ARM 验证](../github-actions-arm-debug/SKILL.md)。
+  需要 macOS ARM64 执行环境时使用 [debug-macos-arm](../debug-macos-arm/SKILL.md)。
 
 ## 3. 准备提交与审核
 
@@ -60,4 +60,4 @@ description: 将已定位的通用构建问题提交给 NixOS/nixpkgs，或处�
 和运行行为后给出结论。关闭 PR 或发评论按用户授权执行。
 
 只有本仓库锁定的 nixpkgs 已包含修复且最终 artifact 验证通过，才按
-[maintain-packages](../maintain-packages/SKILL.md) 删除本地修正；PR 创建或合并本身不够。
+[regress-customizations](../regress-customizations/SKILL.md) 删除本地修正；PR 创建或合并本身不够。

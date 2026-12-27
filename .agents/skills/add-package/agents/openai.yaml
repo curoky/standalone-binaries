@@ -1,0 +1,4 @@
+interface:
+  display_name: "Add Package"
+  short_description: "接入新包、扩展平台支持或恢复已归档包并完成产物验证"
+  default_prompt: "Use $add-package to add this package across supported platforms and verify its standalone artifacts."

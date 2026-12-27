@@ -1,17 +1,10 @@
-name: debug ARM
+name: debug macOS ARM
 
-run-name: debug ARM ${{ inputs.session }} on ${{ inputs.runner }}
+run-name: debug macOS ARM ${{ inputs.session }}
 
 on:
   workflow_dispatch:
     inputs:
-      runner:
-        description: ARM runner
-        required: true
-        type: choice
-        options:
-          - ubuntu-24.04-arm
-          - macos-26
       session:
         description: Unique session identifier
         required: true
@@ -26,7 +19,7 @@ permissions:
 
 jobs:
   debug:
-    runs-on: ${{ inputs.runner }}
+    runs-on: macos-26
     timeout-minutes: 120
 
     steps:
@@ -36,7 +29,7 @@ jobs:
         with:
           summarize: false
 
-      - name: Verify ARM64 environment
+      - name: Verify macOS ARM64 environment
         shell: bash
         run: |
           set -euo pipefail
@@ -44,18 +37,14 @@ jobs:
           uname -a
           nix --version
 
-          case "$RUNNER_OS" in
-            Linux) expected_arch=aarch64 ;;
-            macOS) expected_arch=arm64 ;;
-            *)
-              echo "unsupported runner OS: $RUNNER_OS" >&2
-              exit 1
-              ;;
-          esac
+          if [[ "$RUNNER_OS" != "macOS" ]]; then
+            echo "unsupported runner OS: $RUNNER_OS" >&2
+            exit 1
+          fi
 
           actual_arch=$(uname -m)
-          if [[ "$actual_arch" != "$expected_arch" ]]; then
-            echo "expected $RUNNER_OS ARM64 ($expected_arch), got $actual_arch" >&2
+          if [[ "$actual_arch" != "arm64" ]]; then
+            echo "expected macOS ARM64 (arm64), got $actual_arch" >&2
             exit 1
           fi
 
@@ -64,16 +53,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          case "$RUNNER_OS" in
-            Linux)
-              archive=upterm_linux_arm64.tar.gz
-              checksum=a3ade243cd33a3e5518a007ce5ac69d06b01bd988690d2d01d13be9bc61a1f64
-              ;;
-            macOS)
-              archive=upterm_darwin_arm64.tar.gz
-              checksum=2863bdd4d8f86e20925121bd9aee269c87e1a84e935b68431dc90cce33e80572
-              ;;
-          esac
+          archive=upterm_darwin_arm64.tar.gz
+          checksum=2863bdd4d8f86e20925121bd9aee269c87e1a84e935b68431dc90cce33e80572
 
           mkdir -p "$RUNNER_TEMP/upterm-bin"
           curl -fsSL \
@@ -177,4 +158,3 @@ jobs:
           if [[ -n "${XDG_RUNTIME_DIR:-}" && "$XDG_RUNTIME_DIR" == /tmp/upterm-rt-* ]]; then
             rm -rf -- "$XDG_RUNTIME_DIR"
           fi
-
