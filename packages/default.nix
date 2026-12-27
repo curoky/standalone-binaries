@@ -57,6 +57,9 @@ let
     netron = pkgs.callPackage ./pythonPackages/netron.nix { };
     cloc = pkgs.callPackage ./perlPackages/cloc.nix { };
     parallel = pkgs.callPackage ./perlPackages/parallel.nix { };
+
+    # Rust.
+    inherit rumdl;
   };
 
   linux = rec {
@@ -95,7 +98,6 @@ let
     atuin = pkgsStatic.callPackage ./regression/atuin { nativePkgs = pkgs; };
     mise = pkgsStatic.callPackage ./mise { };
     pnpm = pkgsStatic.callPackage ./regression/pnpm/linux.nix { };
-    inherit rumdl;
 
     # Perl.
     perl = pkgsStatic.callPackage ./perlPackages/perl/linux.nix { };
