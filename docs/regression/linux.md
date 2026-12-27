@@ -14,7 +14,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | --- | --- | --- | --- | --- | --- | --- |
 | `7zz` | 📌 `gcc15-pin` | ✅ | unstable 7zip 26.06 + GCC 16 链接 `7z.so` 时，x86_64 的静态 CRT 与 ARM64 的静态 libstdc++ 都有非 PIC 重定位 | 两个 Linux 架构用 unstable 构建并满足 musl-static portability | cdaea047fcab | `packages/upstream.nix`, `flake.nix` |
 | `autoconf` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/autoconf/` |
-| `aria2` | 🩹 + 📦 本地 | 🟡 | x86_64 经由局部 `gnutls` scope 避开静态 `leancrypto` 引用检查；选择 bin 发布 aria2c 是产品边界 | `gnutls` scope 移除后切回 `packages/upstream.nix`；保留 bin output | cdaea047fcab | `packages/regression/gnutls/`, `packages/default.nix` |
+| `aria2` | 🩹 + 📦 本地 | 🟡 | 经由局部 `gnutls` scope 避开静态 `leancrypto` 引用检查；选择 bin 发布 aria2c 是产品边界 | `gnutls` scope 移除后切回 `packages/upstream.nix`；保留 bin output | cdaea047fcab | `packages/regression/gnutls/`, `packages/default.nix` |
 | `atop` | 🩹 + 📦 本地 | 🟡 | 显式启用 ncurses 宽字符声明；避开不支持静态构建的 systemd，服务由外部管理 | 上游正确启用宽字符声明后删除编译参数；保留无服务集成的输出 | cdaea047fcab | `packages/atop/` |
 | `atuin` | 🩹 本地 | ✅ | SQLx proc macro 的 host 库错选；显式提供 native pkg-config/SQLite/OpenSSL/zlib；Luau 静态 libstdc++ 还需 target static relocation（上游 18.28.0 已默认 `doCheck = false`，移除冗余的 `RUSTDOCFLAGS` 与 `--test-threads=4`） | stock 正确区分 host/target 库且支持静态 C++ 链接，完整 artifact 与搬迁后的 history 操作通过后删除 | cdaea047fcab | `packages/regression/atuin/` |
 | `aardvark-dns` | 📌 `master` | ✅ | Podman 内部依赖；nixpkgs#569314 已在 master 修复 musl `close_range` 但尚未进入 unstable，临时使用 stock master | unstable 包含修复且 Podman 完整 artifact、搬迁验证通过后切回默认 channel | cdaea047fcab | `packages/default.nix` |

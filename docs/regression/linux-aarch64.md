@@ -8,6 +8,11 @@
 
 ## Shared fixes
 
+`aria2` 与 `qemu-user` 与 x86_64 共用 [`packages/regression/gnutls/`](../../packages/regression/gnutls/)：
+在局部 `gnutls` producer scope 内对静态目标禁用 `leancrypto` LTO 并清空 `gnutls` 的
+`disallowedReferences`，保留 `withLeancrypto`，`aria2` 同时沿用 `bin` output。
+不启用公共 producer overlay；删除条件见 [Linux 回归表](linux.md)。
+
 `nil` 与 x86_64 共用 [`packages/regression/nil/`](../../packages/regression/nil/)：
 清除编译期 formatter store 路径，恢复默认从 PATH 查找另行安装的 nixfmt，并执行同一
 LSP 回归测试。不启用公共 producer overlay；删除条件见 [Linux 回归表](linux.md)。

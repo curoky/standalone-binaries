@@ -41,7 +41,9 @@ let
         }
       );
       expected = [
+        "aria2"
         "nil"
+        "qemu-user"
         "rumdl"
       ];
     };

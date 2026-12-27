@@ -320,9 +320,6 @@
       "aarch64-linux"
     ];
   };
-  qemu-user = {
-    platforms = [ "aarch64-linux" ];
-  };
   strace = {
     platforms = [
       "x86_64-linux"
@@ -675,10 +672,7 @@
 
   ## ---- cross-platform with per-platform overrides -----------------------
   aria2 = {
-    platforms = [
-      "aarch64-linux"
-      "aarch64-darwin"
-    ];
+    platforms = [ "aarch64-darwin" ];
     "aarch64-darwin" = {
       version = "24.11";
       output = [ "bin" ];

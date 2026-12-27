@@ -24,6 +24,8 @@ let
   pkgsWithLibbsd = import ./regression/libbsd { inherit pkgsStatic lib; };
   pkgsWithLibressl = import ./regression/libressl { inherit pkgsStatic lib; };
   pkgsWithLlhttp = import ./regression/llhttp { inherit pkgsStatic lib; };
+  aria2 = lib.getOutput "bin" pkgsWithGnutls.aria2;
+  qemu-user = pkgsWithGnutls.qemu-user;
   skawarePackages = pkgsWithLibressl.callPackage ./regression/skaware-build-tools {
     nativePkgs = pkgs;
   };
@@ -232,7 +234,7 @@ let
   };
 
   x86_64-linux = {
-    aria2 = lib.getOutput "bin" pkgsWithGnutls.aria2;
+    inherit aria2;
     eza = pkgsWithLlhttp.eza;
     git = pkgsStatic.callPackage ./git { };
     git-absorb = pkgsWithLlhttp.git-absorb;
@@ -242,7 +244,7 @@ let
       python = pkgsStatic.python311;
       setupLocal = ./pythonPackages/python/311/Setup.local;
     };
-    qemu-user = pkgsWithGnutls.qemu-user;
+    inherit qemu-user;
     shadow = pkgsWithLibbsd.shadow;
     su = lib.getOutput "su" pkgsWithLibbsd.shadow;
     util-linux = lib.getOutput "bin" pkgsWithLibbsd.util-linux;
@@ -250,7 +252,12 @@ let
 in
 if system == "aarch64-linux" then
   {
-    inherit nil rumdl;
+    inherit
+      aria2
+      nil
+      qemu-user
+      rumdl
+      ;
   }
 else
   mergePackageSets system {
