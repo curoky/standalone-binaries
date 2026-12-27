@@ -31,7 +31,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | --- | :---: | :---: | :---: |
 | `7zz` | ✅ 📌 | ✅ 📌 | ✅ |
 | `age` | ✅ | ✅ | ✅ |
-| `aria2` | 🩹 | 🩹 | ✅ 📌 |
+| `aria2` | ✅ 📌 | ✅ 📌 | ✅ 📌 |
 | `atuin` | 🩹 | — | ✅ |
 | `autoconf` | 🩹 | — | 🩹 |
 | `automake` | 🩹 | — | 🩹 |
@@ -62,7 +62,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `docker-compose` | ✅ | ✅ | ✅ |
 | `dprint` | ✅ | ✅ | ✅ |
 | `exiftool` | 🩹 | — | 🩹 |
-| `eza` | 🩹 | — | ✅ |
+| `eza` | ✅ 📌 | — | ✅ |
 | `fd` | ✅ | ✅ | ✅ |
 | `ffmpeg` | 🩹 | — | 🩹 |
 | `file` | 🩹 | — | 🩹 |
@@ -78,7 +78,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `gh` | 🩹 | ✅ | ✅ |
 | `ghostscript` | 🩹 | — | 🩹 |
 | `git` | 🩹 | — | — |
-| `git-absorb` | 🩹 | — | ✅ |
+| `git-absorb` | ✅ 📌 | — | ✅ |
 | `git-extras` | ✅ | ✅ | ✅ |
 | `git-filter-repo` | 🩹 | — | 🩹 |
 | `git-lfs` | 🩹 | — | ✅ |
@@ -88,7 +88,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `gnupatch` | ✅ | ✅ | ✅ |
 | `gnupg` | ✅ | ✅ | ✅ |
 | `gnused` | ✅ | ✅ | ✅ |
-| `gnutar` | 🩹 | — | ✅ |
+| `gnutar` | ✅ 📌 | — | ✅ |
 | `go` | 🩹 | — | — |
 | `go-task` | ✅ | ✅ | ✅ |
 | `go-tools` | ✅ | ✅ | ✅ |
@@ -248,7 +248,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `python313` | 🩹 | — |
 | `python314` | 🩹 | — |
 | `python315` | 🩹 | — |
-| `qemu-user` | 🩹 | 🩹 |
+| `qemu-user` | ✅ 📌 | ✅ 📌 |
 | `s6` | 🩹 | — |
 | `s6-dns` | 🩹 | — |
 | `s6-linux-init` | 🩹 | — |
@@ -265,7 +265,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 
 | Package | macOS ARM64 |
 | --- | :---: |
-| `colima` | 🩹 |
+| `colima` | ✅ 📌 |
 | `lima` | ✅ |
 
 平台接线数据来源：[上游选择](../packages/upstream.nix)、[本地接线](../packages/default.nix)及

@@ -16,10 +16,10 @@
   _7zz = {
     alias = "7zz";
     "x86_64-linux" = {
-      version = "gcc15-pin";
+      version = "26.05";
     };
     "aarch64-linux" = {
-      version = "gcc15-pin";
+      version = "26.05";
     };
   };
   bash = {
@@ -70,7 +70,13 @@
   gnupatch = { };
   gnused = { };
   gnutar = {
-    platforms = [ "aarch64-darwin" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-darwin"
+    ];
+    "x86_64-linux" = {
+      version = "25.11";
+    };
   };
   gzip = { };
   inetutils = { };
@@ -169,11 +175,23 @@
   };
   dprint = { };
   eza = {
-    platforms = [ "aarch64-darwin" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-darwin"
+    ];
+    "x86_64-linux" = {
+      version = "26.11";
+    };
   };
   fd = { };
   git-absorb = {
-    platforms = [ "aarch64-darwin" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-darwin"
+    ];
+    "x86_64-linux" = {
+      version = "26.11";
+    };
   };
   mcfly = { };
   miniserve = { };
@@ -317,6 +335,13 @@
       "aarch64-linux"
     ];
   };
+  qemu-user = {
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
+    version = "26.11";
+  };
   strace = {
     platforms = [
       "x86_64-linux"
@@ -420,6 +445,11 @@
     "aarch64-darwin" = {
       isStatic = false;
     };
+  };
+  colima = {
+    platforms = [ "aarch64-darwin" ];
+    version = "26.11";
+    isStatic = false;
   };
   croc = {
     "aarch64-darwin" = {
@@ -669,10 +699,10 @@
 
   ## ---- cross-platform with per-platform overrides -----------------------
   aria2 = {
-    platforms = [ "aarch64-darwin" ];
+    version = "26.11";
+    output = [ "bin" ];
     "aarch64-darwin" = {
       version = "24.11";
-      output = [ "bin" ];
     };
   };
   shellcheck = {

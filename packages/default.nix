@@ -20,12 +20,8 @@ let
     inherit pkgsStatic;
     nativePkgs = pkgs;
   };
-  pkgsWithGnutls = import ./regression/gnutls { inherit pkgsStatic lib; };
   pkgsWithLibbsd = import ./regression/libbsd { inherit pkgsStatic lib; };
   pkgsWithLibressl = import ./regression/libressl { inherit pkgsStatic lib; };
-  pkgsWithLlhttp = import ./regression/llhttp { inherit pkgsStatic lib; };
-  aria2 = lib.getOutput "bin" pkgsWithGnutls.aria2;
-  qemu-user = pkgsWithGnutls.qemu-user;
   skawarePackages = pkgsWithLibressl.callPackage ./regression/skaware-build-tools {
     nativePkgs = pkgs;
   };
@@ -70,7 +66,6 @@ let
     cmake_4_1_2 = pkgsStatic.callPackage ./cmake/4_1_2 { };
     ffmpeg = pkgsWithGraphite2.callPackage ./regression/ffmpeg/linux.nix { };
     graphviz = pkgsStatic.callPackage ./graphviz { };
-    gnutar = pkgsStatic.callPackage ./regression/gnutar { };
     go = pkgsStatic.callPackage ./go { go = pkgsStatic.go_latest; };
     gh = pkgsStatic.callPackage ./regression/gh { tzdata = pkgs.tzdata; };
     git-lfs = pkgsStatic.callPackage ./regression/git-lfs { nativeGo = pkgs.go; };
@@ -204,9 +199,6 @@ let
   };
 
   darwin = {
-    # Native Go packages with build-closure workarounds.
-    colima = pkgs.callPackage ./regression/colima { };
-
     # Partial-static C packages.
     ffmpeg = pkgsStatic.callPackage ./ffmpeg/darwin.nix { };
     imagemagick = pkgsWithGraphite2.callPackage ./imagemagick/darwin.nix { };
@@ -236,17 +228,13 @@ let
   };
 
   x86_64-linux = {
-    inherit aria2;
-    eza = pkgsWithLlhttp.eza;
     git = pkgsStatic.callPackage ./git { };
-    git-absorb = pkgsWithLlhttp.git-absorb;
     netcat = pkgsWithLibressl.netcat;
     inherit nil;
     python311 = mkPython {
       python = pkgsStatic.python311;
       setupLocal = ./pythonPackages/python/311/Setup.local;
     };
-    inherit qemu-user;
     shadow = pkgsWithLibbsd.shadow;
     su = lib.getOutput "su" pkgsWithLibbsd.shadow;
     util-linux = lib.getOutput "bin" pkgsWithLibbsd.util-linux;
@@ -255,9 +243,7 @@ in
 if system == "aarch64-linux" then
   {
     inherit
-      aria2
       nil
-      qemu-user
       rumdl
       ;
   }
