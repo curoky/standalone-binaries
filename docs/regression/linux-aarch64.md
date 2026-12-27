@@ -8,6 +8,11 @@
 
 ## Shared fixes
 
+`libavif` 与 x86_64 共用 [`packages/regression/libavif/`](../../packages/regression/libavif/)：
+在静态构建下屏蔽 `libyuv` 共享目标，关闭 `libavif` 的 `BUILD_SHARED_LIBS` 与
+`gdk-pixbuf` 插件及相应 `postInstall`/`postFixup`。不启用公共 producer overlay；
+删除条件见 [Linux 回归表](linux.md)。
+
 `nil` 与 x86_64 共用 [`packages/regression/nil/`](../../packages/regression/nil/)：
 清除编译期 formatter store 路径，恢复默认从 PATH 查找另行安装的 nixfmt，并执行同一
 LSP 回归测试。不启用公共 producer overlay；删除条件见 [Linux 回归表](linux.md)。

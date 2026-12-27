@@ -41,6 +41,7 @@ let
         }
       );
       expected = [
+        "libavif"
         "nil"
         "rumdl"
       ];

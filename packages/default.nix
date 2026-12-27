@@ -14,6 +14,7 @@ let
   gpgme = pkgsStatic.callPackage ./regression/gpgme { };
   # nixpkgs#569314 已在 master 修复 musl close_range；unstable 包含后切回默认 pkgsStatic。
   aardvark-dns = envs.master.pkgsStatic.aardvark-dns;
+  libavif = pkgsStatic.callPackage ./regression/libavif { };
   nil = pkgsStatic.callPackage ./regression/nil { };
   rumdl = pkgsStatic.callPackage ./regression/rumdl { };
   pkgsWithGraphite2 = import ./regression/graphite2 {
@@ -43,6 +44,7 @@ let
     curl = pkgsStatic.callPackage ./curl { };
     file = pkgsStatic.callPackage ./file { };
     ghostscript = pkgsStatic.callPackage ./regression/ghostscript { };
+    inherit libavif;
     libtool = pkgsStatic.callPackage ./libtool { };
     makeself = pkgsStatic.callPackage ./makeself { };
     vim = pkgsStatic.callPackage ./vim { };
@@ -243,6 +245,7 @@ in
 if system == "aarch64-linux" then
   {
     inherit
+      libavif
       nil
       rumdl
       ;
