@@ -8,6 +8,7 @@
 
 ## Key conventions
 
+- 不接入使用 Python、Node.js（JavaScript / TypeScript）或 Java 实现的工具。
 - Linux ELF 使用 musl 全静态链接。macOS 只加载系统库或包内相对路径 dylib。
   程序、脚本、资源和 helper 不得依赖运行机器的 `/nix/store`。
   已有例外集中在[产物边界](docs/package-strategies/special-cases.md)，新增或改变例外需确认。
