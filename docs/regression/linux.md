@@ -47,6 +47,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `gdb` | 📌 `25.11` | ✅ | unstable 的 Expect 错选 target Tcl，正式 native-input 门禁失败，raw probe 仍链接失败于 `tclStubsPtr` | unstable 的 dejagnu/expect 可构建并通过最终 artifact 验证后删除 pin | cdaea047fcab | `packages/upstream.nix` |
 | `gh` | 🩹 本地 | ✅ | token refresh 测试加载 America/New_York；仅在 checks 提供 tzdata 和 ZONEINFO，避免依赖 compiler 内置 store 数据路径 | stock 显式提供测试时区数据且全部 checks/artifact 通过后删除 | cdaea047fcab | `packages/regression/gh/` |
 | `git` | 🩹 本地 | 🟡 | musl install checks、error 符号与静态传递链接修正；去链接 flags 虽构建通过却丢失 HTTP helpers；保留相对资源 wrapper | 逐项删构建 workaround，保留 wrapper | cdaea047fcab | `packages/git/` |
+| `git-annex` | ⏸️ 未接入 x86_64 | 🟡 | 静态 bup 无法求值；移除该探测后，GHC 外部解释器加载第二份 musl 分配器，在 `wai-app-static` 的 Template Haskell splice 中崩溃；最小 `file-embed` 用例可复现 | 通过 musl 静态 Haskell 依赖构建、完整 artifact 与搬迁后的 Git annex 测试 | cdaea047fcab | `packages/default.nix` |
 | `git-filter-repo` | 📦 本地 | ❌ | Python sibling runtime | runtime packaging 不会因上游构建修复消失 | — | `packages/pythonPackages/git-filter-repo.nix` |
 | `ghostscript` | 🩹 本地 | ✅ | 改用静态 `gs` target，跳过不存在的 `gsx` check | `pkgsStatic.ghostscript_headless` 直接生成可搬运静态 `gs` 后删除 override | cdaea047fcab | `packages/regression/ghostscript/` |
 | `graphviz` | 🩹 + 📦 本地 | 🟡 | 关闭 LTDL/GIF/TIFF/WebP 等 + 相对字体入口 | stock 直接 musl-static 后删编译 workaround；入口/字体/CLI packaging 保留 | cdaea047fcab | `packages/graphviz/` |
@@ -95,6 +96,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `qemu-user` | 📌 `26.11` | ✅ | unstable 的 GnuTLS 3.8.14 引入静态 `leancrypto` 1.9.1（`disallowedReferences` 误伤 `gnutls-dev` 且 `-flto=auto` 致 CI OOM）；`26.11` 提供同版本 11.1.2 且无 `leancrypto` | unstable `pkgsStatic.gnutls` 在常规内存 CI 中通过输出引用检查且两架构 artifact 验证通过后删除 pin | cdaea047fcab | `packages/upstream.nix` |
 | `radare2` | 📦 本地 | ❌ | stock 编译通过，但 baked prefix 使搬迁后类型库缺失；相对 wrapper 设置原生 `R2_PREFIX` | 上游按 executable 相对定位 SDB 数据后再评估包装 | — | `packages/radare2/` |
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
+| `restic` | 📦 本地 | ❌ | 去除硬编码 Nix store 路径的 wrapper，恢复 SFTP、Rclone、FUSE helper 的 PATH 查找 | nixpkgs 提供保留 PATH 查找的 unwrapped output 后直接选用 | — | `packages/restic/` |
 | `rizin` | 🩹 + 📦 本地 | 🟡 | native Python/Perl/CC、wrap 与 libdemangle 静态构建修正；恢复上游 portable 路径和相对 Meson 目录，x86.as 使用包内静态 GNU assembler | 上游逐项补齐后删除构建修正；保留资源和 helper portability | cdaea047fcab | `packages/rizin/` |
 | `rumdl` | 🩹 本地 | ✅ | LSP code-block 测试调用 host `rustc` 编译临时 fixture 时找不到无前缀 `cc`；仅在 `preCheck` 追加 `buildPackages.stdenv.cc/bin` 到 `PATH`（避免 `nativeCheckInputs` 的 setup hook 污染 proc-macro 静态链接） | stock `pkgsCross` musl `pkgsStatic.rumdl` 无需额外 PATH 修正即通过全部 checks 与 artifact 校验后删除 | cdaea047fcab | `packages/regression/rumdl/`, `packages/default.nix` |
 | `s6` | 🩹 本地 | 🟡 | 去 baked prefix patch | 输出无 store 路径 | cdaea047fcab | `packages/s6Packages/s6.nix` |

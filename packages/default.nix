@@ -18,6 +18,7 @@ let
   libheif = lib.getOutput "bin" (pkgsStatic.callPackage ./regression/libheif { });
   ncdu = pkgsStatic.callPackage ./regression/ncdu { nativePkgs = pkgs; };
   nil = pkgsStatic.callPackage ./regression/nil { };
+  restic = (if system == "aarch64-darwin" then pkgs else pkgsStatic).callPackage ./restic { };
   rumdl = pkgsStatic.callPackage ./regression/rumdl { };
   pkgsWithGraphite2 = import ./regression/graphite2 {
     inherit pkgsStatic;
@@ -62,6 +63,9 @@ let
 
     # Rust.
     inherit rumdl;
+
+    # Go.
+    inherit restic;
 
     # Zig.
     inherit ncdu;
@@ -208,6 +212,8 @@ let
   };
 
   darwin = {
+    git-annex = pkgsStatic.callPackage ./git-annex { };
+
     # Partial-static C packages.
     ffmpeg = pkgsStatic.callPackage ./ffmpeg/darwin.nix { };
     imagemagick = pkgsWithGraphite2.callPackage ./imagemagick/darwin.nix { };
@@ -256,6 +262,7 @@ if system == "aarch64-linux" then
       libheif
       ncdu
       nil
+      restic
       rumdl
       ;
   }

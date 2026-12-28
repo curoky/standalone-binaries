@@ -28,6 +28,9 @@
 清除编译期 formatter store 路径，恢复默认从 PATH 查找另行安装的 nixfmt，并执行同一
 LSP 回归测试。不启用公共 producer overlay；删除条件见 [Linux 回归表](linux.md)。
 
+`restic` 与 x86_64 共用 [`packages/restic/`](../../packages/restic/)：
+保留 CLI 从 PATH 查找 SFTP、Rclone 与 FUSE helper 的行为。删除条件见 [Linux 回归表](linux.md)。
+
 `rumdl` 与 x86_64 共用 [`packages/regression/rumdl/`](../../packages/regression/rumdl/)：
 仅在 `preCheck` 追加 `buildPackages.stdenv.cc/bin` 到 `PATH`，避免 LSP code-block 测试调用
 host `rustc` 时找不到无前缀 `cc`。不启用公共 producer overlay；删除条件见 [Linux 回归表](linux.md)。
@@ -45,6 +48,7 @@ host `rustc` 时找不到无前缀 `cc`。不启用公共 producer overlay；删
 | `gdu` | ⏸️ 停用 aarch64 | 🟡 | stock `TestTopDirAnalyzerUsageParity/filtering_files` 的磁盘占用统计断言失败 | stock 全部 checks 与静态 artifact 验证通过后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `git` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 的 Rust `libgitcore.a` 引用 musl 不提供的 `*64` 符号；`26.05`、`25.11`、`25.05` stock 均失败于 `t2082` | 任一受支持 channel 的 stock 包完整构建及 artifact 校验通过后恢复 | b4fd65b198c5 | `packages/upstream.nix` |
 | `git-absorb` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 的 PCRE2 JIT 静态归档缺少 `__clear_cache`，ARM64 链接失败 | stock 包无需本地修正即可完成 artifact 构建后恢复 | f4a03c008967 | `packages/upstream.nix` |
+| `git-annex` | ⏸️ 未接入 aarch64 | 🟡 | stock 静态 bup 无法求值；x86_64 的共享 musl 构建受 GHC 外部解释器阻塞 | stock 或共享 Linux 修正通过完整 artifact 构建与搬迁测试后接入 | — | `packages/default.nix` |
 | `gotools` | ⏸️ 停用 aarch64 | 🟡 | stock asmdecl 测试混用 target CC，ARM GCC 收到不支持的 `-m64` | stock 使用正确的测试编译环境且完整 checks/artifact 通过后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `imagemagick` | ⏸️ 停用 aarch64 | 🟡 | stock Potrace cross configure 误用 bundled getopt，且四项可选 delegate 静态构建失败；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | — | `packages/default.nix`, `packages/imagemagick/` |
 | `libjxl` | ⏸️ 停用 aarch64 | 🟡 | 依赖 `libhwy` 1.4.0 在 ARM64 musl 静态构建期的 CTest 失败（`HwyReductionTestGroup/HwyReductionTest.TestAllMaskedReduceSum/SVE2_128` 与 `TestAllMaskedReduceMax/SVE2_128` 子进程中止） | stock 或共享 `libjxl`（含 `libhwy` checks）在 ARM64 完成完整构建与 artifact 校验后恢复 | cdaea047fcab | `packages/default.nix`, `packages/regression/libjxl/` |

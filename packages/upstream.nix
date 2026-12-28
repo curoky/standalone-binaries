@@ -572,6 +572,7 @@
       isStatic = false;
     };
   };
+  kopia = { };
   lefthook = {
     "aarch64-darwin" = {
       isStatic = false;

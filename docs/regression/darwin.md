@@ -27,6 +27,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `file` | 🩹 + 📦 本地 | 🟡 | version check 直指真实二进制；wrapper 相对定位 `magic.mgc` | 上游检查可兼容 wrapper 后删除检查修正；资源定位必须保留 | b4fd65b198c5 | `packages/file/` |
 | `fontconfig` (imagemagick/poppler 内部) | 🩹 内部依赖 | ✅ | Darwin static SDK 的 `locale_t` 与 `LC_*_MASK` 需要显式包含 `xlocale.h`；路径 checks 假设 /tmp 不会 canonicalize；修正版供 ImageMagick 与 Poppler 共用 | stock static fontconfig 可直接构建，且 ImageMagick/Poppler 完整 artifact 通过后删除 override | 7fd4004d0511 | `packages/regression/fontconfig/` |
 | `git-filter-repo` | 📦 本地 | ❌ | Python sibling runtime；macOS 暂用宿主 Python | runtime packaging 不会因上游构建修复消失 | — | `packages/pythonPackages/git-filter-repo.nix` |
+| `git-annex` | 🩹 + 📦 本地 | 🟡 | 改用 native 工具做 configure 探测以避开 broken static Python；关闭 GNU cp 专属参数，移除 store PATH wrapper，并随包定位 MIME 数据库 | 上游正确选择 native 探测工具后删除构建修正，保留 CLI 和 MIME 数据库的可搬迁布局 | — | `packages/git-annex/` |
 | `ghostscript` | 🩹 本地 | ✅ | 与 Linux 共用静态 `gs` target override，避免上游固定的 shared `libgs` 构建路径 | `pkgsStatic.ghostscript_headless` 直接生成只依赖系统库的 `gs` 后删除 override | — | `packages/regression/ghostscript/` |
 | `glib` (imagemagick 内部) | 🩹 内部依赖 | ✅ | 公共 cross file 已生成 aarch64，仍缺 macos subsystem/ObjC 配置；局部补齐并递归注入 ImageMagick delegates，CPU 部分待目标验证移除 | nixpkgs cross file 直接生成标准 CPU family/subsystem，且 ImageMagick 完整 artifact 通过后删除 override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
 | `harfbuzz` (imagemagick 内部) | 🩹 内部依赖 | ✅ | 当前 macOS CoreText 会为 HarfBuzz 的诊断字体形成 `harfbuzz` 合字，与单个 in-house 用例的固定预期不符；仅从该用例移除 CoreText，保留 OpenType 断言及其余 CoreText 测试 | 该用例的 CoreText 预期适配当前系统行为，且 ImageMagick 完整 artifact 通过后删除 override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
@@ -54,6 +55,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `postgresql` | 🩹 + 📦 本地 | 🟡 | 基于 `pkgsStatic.libpq` 追加 psql；OpenSSL 使用 macOS 系统目录，移除上游 Linux CA 路径与 Nix profile fallback patch | `pkgsStatic.libpq` 上游提供 psql，且 OpenSSL 的证书与资源默认路径均不依赖 store | dc5d91f84032 | `packages/postgresql/` |
 | `radare2` | ⏸️ 停用 darwin | ❌ | 产品不要求 macOS 支持；仅在 Linux 包集合接入 | 产品边界，不作为上游回归目标 | — | `packages/upstream.nix` |
 | `rclone` | 📦 native selection | ✅ | Darwin native；保留三项 Go 资源 store 引用 | 资源路径 portable 后关闭；resolver 独立回归 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go`, `docs/package-strategies/go.md` |
+| `restic` | 📦 本地 | 🟡 | Darwin 使用 native Go builder，移除写入 SSH 与 Rclone store 路径的 wrapper | stock static Go 构建及搬迁通过后切回静态 package set，上游提供可搬迁的 unwrapped output 后直接选用 | — | `packages/restic/`, `packages/default.nix` |
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
 | `rizin` | ⏸️ 停用 darwin | ❌ | 产品不要求 macOS 支持；仅在 Linux 包集合接入 | 产品边界，不作为上游回归目标 | — | `packages/default.nix` |
 | `rsync` | 📌 `master` + 🩹 + 📦 本地 | 🟡 | 静态 IDN/t_acl 修复暂取自 master（nixpkgs#586590）；`libunistring` 静态库需 GNU `libiconvReal`（`_libiconv*`），在 `LIBS` 中追加其 `libiconv.a` 避免被 Apple `libiconv.dylib` 遮蔽；preBuild 与 partial retry test 仍需 native Python/CC；libiconv 指系统库 | unstable 包含 #586590 后切回默认 channel；上游正确选择 native 工具并处理静态 `libunistring` 的 iconv 链接后删对应修正，保留系统 Apple iconv ABI（支持 `UTF-8-MAC`） | 52e9b487f718 | `packages/rsync/darwin.nix`、`packages/default.nix` |

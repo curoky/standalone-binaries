@@ -45,6 +45,7 @@ let
         "libheif"
         "ncdu"
         "nil"
+        "restic"
         "rumdl"
       ];
     };
