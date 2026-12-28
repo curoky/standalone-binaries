@@ -88,6 +88,10 @@
   libjpeg = {
     output = [ "bin" ];
   };
+  libtiff = {
+    output = [ "bin" ];
+  };
+  libwebp = { };
   lsof = { };
   m4 = { };
   ncdu_1 = { };

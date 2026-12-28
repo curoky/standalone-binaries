@@ -15,6 +15,8 @@ let
   # nixpkgs#569314 已在 master 修复 musl close_range；unstable 包含后切回默认 pkgsStatic。
   aardvark-dns = envs.master.pkgsStatic.aardvark-dns;
   libavif = pkgsStatic.callPackage ./regression/libavif { };
+  libheif = lib.getOutput "bin" (pkgsStatic.callPackage ./regression/libheif { });
+  ncdu = pkgsStatic.callPackage ./regression/ncdu { nativePkgs = pkgs; };
   nil = pkgsStatic.callPackage ./regression/nil { };
   rumdl = pkgsStatic.callPackage ./regression/rumdl { };
   pkgsWithGraphite2 = import ./regression/graphite2 {
@@ -45,6 +47,8 @@ let
     file = pkgsStatic.callPackage ./file { };
     ghostscript = pkgsStatic.callPackage ./regression/ghostscript { };
     inherit libavif;
+    inherit libheif;
+    libjxl = lib.getOutput "bin" (pkgsStatic.callPackage ./regression/libjxl { });
     libtool = pkgsStatic.callPackage ./libtool { };
     makeself = pkgsStatic.callPackage ./makeself { };
     vim = pkgsStatic.callPackage ./vim { };
@@ -58,6 +62,9 @@ let
 
     # Rust.
     inherit rumdl;
+
+    # Zig.
+    inherit ncdu;
   };
 
   linux = rec {
@@ -246,6 +253,8 @@ if system == "aarch64-linux" then
   {
     inherit
       libavif
+      libheif
+      ncdu
       nil
       rumdl
       ;

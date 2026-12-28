@@ -13,6 +13,17 @@
 `gdk-pixbuf` 插件及相应 `postInstall`/`postFixup`。不启用公共 producer overlay；
 删除条件见 [Linux 回归表](linux.md)。
 
+`libheif` 与 x86_64 共用 [`packages/regression/libheif/`](../../packages/regression/libheif/)：
+置空静态安装失败且默认未启用的 `rav1e`，复用 [`packages/regression/x265/`](../../packages/regression/x265/)
+多位深静态归档并修补 `FindX265.cmake`，关闭 `BUILD_SHARED_LIBS`、`ENABLE_PLUGIN_LOADING`
+与 `gdk-pixbuf` 插件并导出 `bin` output。不启用公共 producer overlay；删除条件见
+[Linux 回归表](linux.md)。
+
+`ncdu` 与 x86_64 共用 [`packages/regression/ncdu/`](../../packages/regression/ncdu/)：
+在 Linux musl 跨编译静态集显式向 `zigBuildFlags` 追加 `-Dtarget=aarch64-linux-musl`，
+避免 `zig build` 回落到宿主机 glibc target。不启用公共 producer overlay；删除条件见
+[Linux 回归表](linux.md)。
+
 `nil` 与 x86_64 共用 [`packages/regression/nil/`](../../packages/regression/nil/)：
 清除编译期 formatter store 路径，恢复默认从 PATH 查找另行安装的 nixfmt，并执行同一
 LSP 回归测试。不启用公共 producer overlay；删除条件见 [Linux 回归表](linux.md)。
@@ -36,6 +47,7 @@ host `rustc` 时找不到无前缀 `cc`。不启用公共 producer overlay；删
 | `git-absorb` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 的 PCRE2 JIT 静态归档缺少 `__clear_cache`，ARM64 链接失败 | stock 包无需本地修正即可完成 artifact 构建后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `gotools` | ⏸️ 停用 aarch64 | 🟡 | stock asmdecl 测试混用 target CC，ARM GCC 收到不支持的 `-m64` | stock 使用正确的测试编译环境且完整 checks/artifact 通过后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `imagemagick` | ⏸️ 停用 aarch64 | 🟡 | stock Potrace cross configure 误用 bundled getopt，且四项可选 delegate 静态构建失败；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | — | `packages/default.nix`, `packages/imagemagick/` |
+| `libjxl` | ⏸️ 停用 aarch64 | 🟡 | 依赖 `libhwy` 1.4.0 在 ARM64 musl 静态构建期的 CTest 失败（`HwyReductionTestGroup/HwyReductionTest.TestAllMaskedReduceSum/SVE2_128` 与 `TestAllMaskedReduceMax/SVE2_128` 子进程中止） | stock 或共享 `libjxl`（含 `libhwy` checks）在 ARM64 完成完整构建与 artifact 校验后恢复 | cdaea047fcab | `packages/default.nix`, `packages/regression/libjxl/` |
 | `patchelf` | 📌 `25.05` + ⏸️ 停用 aarch64 | 🟡 | unstable checks 构建测试共享库时找不到 `-lbar` 与 `-lbar-scoped`；x86_64 仍走 `25.05` pin | unstable 完整构建及 artifact 校验通过后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `pixi` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 在 ARM64 musl 构建期，cc-rs 找不到 `aarch64-linux-gnu-gcc`（exit 101） | stock 包无需本地修正完成构建及 artifact 校验后恢复 | cdaea047fcab | `packages/upstream.nix` |
 | `pnpm` | ⏸️ 停用 aarch64 | ❌ | ARM64 Linux 不再作为 pnpm 的发布目标 | 重新纳入产品范围且 stock 包完整构建及 artifact 校验通过后恢复 | — | `packages/upstream.nix` |

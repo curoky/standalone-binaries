@@ -12,8 +12,8 @@
         install -Dm444 libx265-10.a "$out/lib/libx265-10.a"
         install -Dm444 libx265-12.a "$out/lib/libx265-12.a"
         substituteInPlace "$out/lib/pkgconfig/x265.pc" \
-          --replace-fail 'Libs.private: -lc++ -ldl' \
-                         'Libs.private: -lx265-10 -lx265-12 -lc++ -ldl'
+          --replace-fail 'Libs.private: ' \
+                         'Libs.private: -lx265-10 -lx265-12 '
       ''
     else
       "";

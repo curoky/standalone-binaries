@@ -113,8 +113,12 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `less` | ✅ | ✅ | ✅ |
 | `libarchive` | ✅ | ✅ | ✅ |
 | `libavif` | 🩹 | 🩹 | 🩹 |
+| `libheif` | 🩹 | 🩹 | 🩹 |
 | `libjpeg` | ✅ | ✅ | ✅ |
+| `libjxl` | 🩹 | — | 🩹 |
+| `libtiff` | ✅ | ✅ | ✅ |
 | `libtool` | 🩹 | — | 🩹 |
+| `libwebp` | ✅ | ✅ | ✅ |
 | `lsof` | ✅ | ✅ | ✅ |
 | `lua5_5` | ✅ | ✅ | — |
 | `lxgw-wenkai` | ✅ | ✅ | ✅ |
@@ -124,6 +128,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `mcfly` | ✅ | ✅ | ✅ |
 | `miniserve` | ✅ | ✅ | ✅ |
 | `mise` | 🩹 | — | — |
+| `ncdu` | 🩹 | 🩹 | 🩹 |
 | `ncdu_1` | ✅ | ✅ | ✅ |
 | `nerd-fonts-fira-code` | ✅ | ✅ | ✅ |
 | `nerd-fonts-ubuntu-mono` | ✅ | ✅ | ✅ |

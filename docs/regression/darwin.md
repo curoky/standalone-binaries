@@ -38,11 +38,14 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `krb5` | 🩹 本地 | ✅ | 禁 CCAPI + 移 DES const（静态 darwin 两处 undefined symbol） | 上游修复 CCAPI/DES 静态可见性后删 patch | 624af665418d | `packages/regression/krb5/` |
 | `lark-cli` | 📦 native selection | ❌ | macOS 选 unstable native（关 CGO 反而 disallowed reference） | 当前没有 pin 或 patch 可回归 | — | `packages/upstream.nix` |
 | `libavif` | 🩹 本地 | ✅ | 与 Linux 共用修正（屏蔽 `libyuv` 共享目标、关闭 `BUILD_SHARED_LIBS`、`gdk-pixbuf` 动态插件及 `postInstall`/`postFixup`），并在 Darwin 为静态 `libxml2.a` 补传 `-liconv`（CMake `FindLibXml2` 未传播私有 iconv 依赖） | stock `pkgsStatic.libyuv` 与 `pkgsStatic.libavif` 无需本地修正即在 Darwin 完成全部 checks 与 Mach-O/签名 artifact 校验后删除 | cdaea047fcab | `packages/regression/libavif/`, `packages/default.nix` |
+| `libheif` | 🩹 本地 | ✅ | 与 Linux 共用修正（置空默认未启用的 `rav1e`、复用 `packages/regression/x265/` 多位深静态归档并修补 `FindX265.cmake`、关闭 `BUILD_SHARED_LIBS`/`ENABLE_PLUGIN_LOADING`/`gdk-pixbuf` 并导出 `bin` output） | stock `pkgsStatic.rav1e`、`pkgsStatic.x265` 与 `pkgsStatic.libheif` 无需本地修正即在 Darwin 完成静态 CLI 与 Mach-O/签名 artifact 校验后删除 | — | `packages/regression/libheif/`, `packages/default.nix` |
 | `libheif` (imagemagick 内部) | 🩹 内部依赖 | ✅ | 示例/测试辅助库 `heifio` 自动发现 static libtiff，但后者导出的 CMake target 缺少 `Deflate::Deflate` 定义；仅关闭该辅助库的 TIFF 支持，并注入保留静态库的 x265 以启用 HEIC 编码 | libtiff CMake config 完整导入依赖、stock static x265 提供 library，且 ImageMagick 完整 artifact 通过后删除 override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
+| `libjxl` | 🩹 本地 | ✅ | 与 Linux 共用修正（关闭 `enablePlugins` 与 `gdk-pixbuf` 动态插件及 store thumbnailer wrapper，调整 `lib/jxl.cmake` 中 `brotlienc` 静态链接顺序并导出 `bin` output） | stock `pkgsStatic.libjxl` 无需本地修正即在 Darwin 完成静态 CLI 与 Mach-O/签名 artifact 校验后删除 | — | `packages/regression/libjxl/`, `packages/default.nix` |
 | `libraw` (imagemagick 内部) | 🩹 内部依赖 | ✅ | static libraw 的 C examples 用 C linker 链接 C++ 静态库，缺失 libc++ ABI 符号；ImageMagick 仅消费 library，局部关闭 examples | stock static libraw 可连同 examples 构建，且 ImageMagick 完整 artifact 通过后删除 override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
 | `libtool` | 📦 本地 | ❌ | 改写 `libtoolize` 的 baked data paths | 相对资源定位必须保留 | — | `packages/libtool/` |
 | `lima` | 📦 native selection | ✅ | Darwin native；Go 资源仍含 store 引用 | 资源路径 portable 后恢复默认；resolver 独立回归 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/normalize.go`, `cmd/artifact/binary.go` |
 | `makeself` | 📦 本地 | ❌ | wrapper 相对定位 header 资源 | 可搬运资源定位必须保留 | — | `packages/makeself/` |
+| `ncdu` | 🩹 本地 | ✅ | stock `pkgsStatic.ncdu` 的 `zig.fetchDeps` 引用 target 侧静态 `zig_0_17`，拉入静态 `llvm` 与 broken `python3` 导致 eval 失败；通过 override 注入 build 平台 `nativePkgs.zig_0_17` | stock `pkgsStatic.ncdu` 在 Darwin 无需覆盖 `zig_0_17` 即可 eval 并完成完整 Mach-O/签名 artifact 校验后删除 | cdaea047fcab | `packages/regression/ncdu/`, `packages/default.nix` |
 | `netron` | 📦 本地 | ❌ | wheel 重打包并绑定 sibling/宿主 Python | runtime packaging 必须保留 | — | `packages/pythonPackages/netron.nix` |
 | `pkgconf` | 📦 本地 | ❌ | 改系统路径，避免二进制残留 store 路径 | unwrapped 入口与系统默认目录是 standalone 产品配置 | — | `packages/pkgconf/` |
 | `parallel` | 📦 本地 | ❌ | 多入口 sibling Perl wrappers | runtime packaging 必须保留 | — | `packages/perlPackages/parallel.nix` |
@@ -62,7 +65,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `vim` | 📦 本地 | ❌ | wrapper 相对设置 `VIMRUNTIME` | 可搬运 runtime 定位必须保留 | — | `packages/vim/` |
 | `vim-plugins` | 📦 本地 | ❌ | 聚合固定 Vim plugins | plugin bundle 是产品 | — | `packages/vim-plugins/` |
 | `wget` | 🩹 + 📦 本地 | 🟡 | native Perl build tool override + CA wrapper | upstream 正确选择 native Perl 后删工具 override；保留 CA packaging | — | `packages/wget/` |
-| `x265` (imagemagick/ffmpeg 内部) | 🩹 内部依赖 | ✅ | stock `pkgsStatic.x265` 构建静态库后在 `postInstall` 主动删除全部 `.a`，libheif 因此只能启用 HEIC 解码；共享 producer 按消费方保留 8-bit 或 10/12-bit archives | stock static x265 保留 library，且 ImageMagick HEIC roundtrip/FFmpeg artifact 验证通过后删除 override | 7fd4004d0511 | `packages/regression/x265/` |
+| `x265` (imagemagick/ffmpeg/libheif 内部) | 🩹 内部依赖 | ✅ | stock `pkgsStatic.x265` 构建静态库后在 `postInstall` 主动删除全部 `.a`，libheif 因此只能启用 HEIC 解码；共享 producer 按消费方保留 8-bit 或 10/12-bit archives | stock static x265 保留 library，且 ImageMagick/FFmpeg/libheif artifact 验证通过后删除 override | 7fd4004d0511 | `packages/regression/x265/` |
 | `zsh` | 🩹 + 📦 本地 | 🟡 | 常用 optional modules 的共享 patches + FPATH wrapper + 相对 module path/zshenv packaging | 逐项删编译 patch，验证所选 modules 功能并保留 relocation packaging | — | `packages/zsh/` |
 | `zsh-plugins` | 📦 本地 | ❌ | 聚合 oh-my-zsh、plugins，并预生成 atuin/starship plugin | plugin bundle 与预生成 shell integration 是产品 | — | `packages/zsh-plugins/` |
 | `lame` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | decoder archive 遗漏 mpg123 私有依赖；保留 encoder | stock static decoder 链接及 FFmpeg artifact 通过后恢复 | — | `packages/regression/lame/` |

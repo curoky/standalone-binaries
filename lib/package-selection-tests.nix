@@ -42,6 +42,8 @@ let
       );
       expected = [
         "libavif"
+        "libheif"
+        "ncdu"
         "nil"
         "rumdl"
       ];
