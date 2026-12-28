@@ -7,7 +7,7 @@ description: 按 docs/regression/ 定向或批量验证并移除过时的本地 
 
 先读根 [AGENTS.md](../../../AGENTS.md)、[包构建](../../../docs/package-strategies/AGENTS.md)
 和[定制记录](../../../docs/regression/AGENTS.md)。本 skill 在当前锁定 lock 下验证历史定制
-是否仍必需，只依据完整验证结果删除修正。
+是否仍必需，结合本地验证与 CI 结果决定移除或保留修正。
 
 ## 1. 选定候选与保留边界
 
@@ -41,13 +41,15 @@ description: 按 docs/regression/ 定向或批量验证并移除过时的本地 
 
 ## 3. 目标平台验证
 
-- 按[最终产物验证](../../../docs/package-strategies/AGENTS.md#verification)对正式输出
-  执行归档解压搬迁、链接/签名检查与功能 smoke test。
-- 缺少 macOS ARM64 本地环境时保留该平台修正，或通过
-  [debug-macos-arm](../debug-macos-arm/SKILL.md) 在 `macos-26` 上完成验证后再删除。
-- 缺少 `aarch64-linux` 本地环境时，通过 [operate-release-ci](../operate-release-ci/SKILL.md)
-  走 CI 验证后再恢复平台或移除共享修正。
-- 跨平台定制分别验证，只删除已经通过验证的平台或修正项。
+- 按[最终产物验证](../../../docs/package-strategies/AGENTS.md#verification)在本地可用平台
+  对正式输出执行归档解压搬迁、链接/签名检查与功能 smoke test，并运行全平台 eval 与
+  `package-selection`、`package-scopes`。
+- 本地缺少 `aarch64-linux` 或 `aarch64-darwin` 环境时，无需在提交前上远程 runner 预验证；
+  全平台 eval（及涉及的本地目标）通过后，默认假设对应平台的移除或恢复可以编译通过，提交后
+  等待 CI（[operate-release-ci](../operate-release-ci/SKILL.md)）验证，并在报告中注明
+  待 CI 验证的平台。
+- 若 CI 失败，恢复失败平台的修正或停用状态并按 CI 日志更新回归记录；macOS 需要真机复现或
+  签名排查时再使用 [debug-macos-arm](../debug-macos-arm/SKILL.md)。
 
 ## 4. 清理代码与更新记录
 
@@ -56,8 +58,8 @@ description: 按 docs/regression/ 定向或批量验证并移除过时的本地 
   消费方，一并清理 `flake.nix` 与 `flake.lock` 中的孤立 input。回归表整项删行，仅剩产品
   包装时改为 `❌`。
 - **失败**：保留代码与回归候选，按新证据纠正失败原因与回归判据。
-- **刷新 `已测 unstable`**：仅在获得明确移除构建结果后更新；eval、经过 patch 的普通构建
-  或公共修正的部分通过均不算移除验证。
+- **刷新 `已测 unstable`**：仅在获得实际移除构建结果（本地构建或 CI 构建）后更新；eval、
+  经过 patch 的普通构建或公共修正的部分通过均不算移除验证。
 - 按[同步记录与发布配置](../../../docs/package-strategies/AGENTS.md#syncing-docs-and-metadata)
   同步 derivation 注释、[支持表](../../../docs/packages.md)、`.github/release-platforms.json`
   及 `lib/` 选择测试。

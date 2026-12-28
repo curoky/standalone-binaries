@@ -1,13 +1,14 @@
 ---
 name: debug-macos-arm
-description: 使用 GitHub Actions 的 macos-26 Upterm SSH 会话在 macOS ARM64 (aarch64-darwin) 上构建、验证或复现包和组件问题。用于 macOS 专属故障、Mach-O/签名/entitlement 验证，或本地缺少 Darwin ARM64 环境时；不用于 Linux ARM64。
+description: 使用 GitHub Actions 的 macos-26 Upterm SSH 会话在 macOS ARM64 (aarch64-darwin) 上复现、调试或验证包和组件问题。仅用于 macOS CI 失败后的真机排查、macOS 专属故障或 Mach-O/签名/entitlement 调试（常规新增或修改包默认提交等 CI 验证）；不用于 Linux ARM64。
 ---
 
 # Debug on macOS ARM64
 
 通过 [connect.sh](scripts/connect.sh) 启动
 [debug-macos-arm.yaml](../../../.github/workflows/debug-macos-arm.yaml) 的 `macos-26` runner 并连接短期
-SSH 会话。仅用于 `aarch64-darwin` 真机调试与验证，不用于 Linux ARM64。
+SSH 会话。仅用于 `aarch64-darwin` 真机排查与调试（常规跨平台新增或修改包默认先提交等待 CI
+结果，失败后再按需介入），不用于 Linux ARM64。
 
 ## 1. 准备
 

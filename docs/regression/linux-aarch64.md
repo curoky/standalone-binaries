@@ -3,7 +3,7 @@
 <!-- markdownlint-disable MD013 -->
 
 本表记录 ARM64 Linux 的停用原因与已接入的共享修正。维护边界见根 [AGENTS.md](../../AGENTS.md)。
-已有 x86_64 修正可在 ARM64 验证后复用；下表中尚未验证的共享路径不据此自动恢复平台。
+已有 x86_64 修正可直接复用并提交后交由 CI 验证；下表记录已确认失败或尚未提交恢复验证的历史停用项。
 两个 Linux 平台共用的 pin 见 [linux.md](linux.md)。字段含义见 [AGENTS.md](AGENTS.md)。
 
 ## Shared fixes

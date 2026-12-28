@@ -14,7 +14,7 @@
 - 支持 `x86_64-linux`、`aarch64-linux`、`aarch64-darwin`。ARM64 Linux 优先使用
   stock nixpkgs 包，允许选择 channel、output 和别名；必要时只复用 x86_64 Linux
   已有修正，不新增 ARM64 专属 patch、override 或 wrapper。上游与共享修正均不可用时
-  停用该平台；接入前须完成 ARM64 验证。
+  停用该平台。
 - `packages/upstream.nix` 选择上游包，默认 unstable、静态、`out`；省略默认字段。
   `packages/default.nix` 显式接入本地包。每个平台的最终导出名只能有一个来源；
   upstream、本地分组和 manifest alias 合并时遇到重名即失败。索引只负责选择和接线。
@@ -27,8 +27,10 @@
   新增 `flake.nix` `pins`）暂不升级以减少本地 patch，并在回归表记录恢复判据。
 - 新增或改变包、平台、pin、patch、wrapper 或例外时，同步[支持表](docs/packages.md)和
   [定制记录](docs/regression/AGENTS.md)，核对 `.github/release-platforms.json` 的发布排除项。
-- 先验证受影响目标。构建成功后检查链接、搬迁和实际运行；eval、缓存命中、实际编译、
-  smoke test 分别报告。涉及其他平台时，在目标环境验证后再删除其修正。
+- 先在本地可用环境验证受影响目标并执行全平台 eval。构建成功后检查链接、搬迁和实际运行；
+  eval、缓存命中、实际编译、smoke test 与待 CI 验证的平台分别报告。本地缺少
+  `aarch64-linux` 或 `aarch64-darwin` 环境时，默认假设其余适用平台可正常构建，一并接入
+  或提交后等待 CI 结果；CI 失败时再定向修复、排查或停用对应平台。
 - `bm` 安装 tar.gz，不解析包依赖；同级 runtime 需分别安装。Nix cache 与工具发布分别
   判断完成状态。修改归档、OCI 或 cache 协议时同步消费方、workflow 和[发布模型](docs/release-model.md)。
 - 沟通默认用中文，先报告结果、证据和剩余问题。已明确的目标与授权继续执行；需要确认时

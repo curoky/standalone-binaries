@@ -38,9 +38,11 @@ nix build .#checks.x86_64-linux.package-scopes
 
 ## 3. 构建验证与恢复破坏
 
-1. 构建受影响目标（本地 Linux x86_64 可按范围执行 `nix build .#all-fast` 或目标包集合；
-   `aarch64-linux` 缺少本地环境时通过 [operate-release-ci](../operate-release-ci/SKILL.md)
-   走 CI 验证；需要 macOS ARM64 真机验证时使用 [debug-macos-arm](../debug-macos-arm/SKILL.md)）。
+1. 在本地可用环境构建受影响目标（Linux x86_64 可按范围执行 `nix build .#all-fast` 或
+   目标包集合）。本地缺少 `aarch64-linux` 和 `aarch64-darwin` 环境时，在全平台 eval 与
+   本地构建通过后默认假设其余平台也可正常构建，提交后等待 CI
+   （[operate-release-ci](../operate-release-ci/SKILL.md)）结果；仅当 CI 暴露失败后再按
+   [fix-package](../fix-package/SKILL.md) 修复，macOS 需真机复现时再使用 [debug-macos-arm](../debug-macos-arm/SKILL.md)。
 2. 新 lock 导致已有包 eval、编译、测试或 artifact 校验失败时，先判断处理策略，优先避免
    整次回退 lock：
    - 若修复需要新增本地 patch，先比对更新前后的包版本与变更内容：版本未变，或虽升级但没有

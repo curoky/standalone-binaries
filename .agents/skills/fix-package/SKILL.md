@@ -37,9 +37,10 @@ description: 排查并修复 standalone-binaries 已有包的构建、测试、�
      由 `packages/default.nix` 显式接入消费方，不随意扩张公共 overlay；
    - 单包可上游的 workaround 放 `packages/regression/<name>/`；长期产品包装留在
      `packages/<name>/`；混合定制保持单文件并在注释中区分删除条件。
-   - `aarch64-linux` 仅复用已有 x86_64 修正，不新增 ARM64 专属修正；本地缺少 ARM64 Linux
-     构建环境时通过 [operate-release-ci](../operate-release-ci/SKILL.md) 走 CI 验证。
-   - 需要 macOS ARM64 真机复现或验证时，使用 [debug-macos-arm](../debug-macos-arm/SKILL.md)。
+   - `aarch64-linux` 仅复用已有 x86_64 修正，不新增 ARM64 专属修正。
+   - 修复涉及 `aarch64-linux` 或 `aarch64-darwin` 且本地缺少对应环境时，在本地验证与全平台
+     eval 通过后默认假设目标平台可编译通过，提交后等待 CI 结果；仅在 CI 失败且需要 macOS
+     真机复现或签名/运行排查时，再使用 [debug-macos-arm](../debug-macos-arm/SKILL.md)。
 
 ## 3. 停用平台或归档下线
 
@@ -54,8 +55,10 @@ description: 排查并修复 standalone-binaries 已有包的构建、测试、�
 
 ## 4. 验证与同步
 
-- 按[最终产物验证](../../../docs/package-strategies/AGENTS.md#verification)验证受影响包；
-  修改共享 producer scope 或公共 builder 时，验证全部受影响消费方。
+- 按[最终产物验证](../../../docs/package-strategies/AGENTS.md#verification)在本地可用平台
+  验证受影响包并执行全平台 eval；修改共享 producer scope 或公共 builder 时，验证全部受影响
+  消费方。本地缺少 `aarch64-linux` 或 `aarch64-darwin` 环境时，提交后等待 CI
+  （[operate-release-ci](../operate-release-ci/SKILL.md)）验证，并在报告中注明待 CI 验证项。
 - 按[同步记录与发布配置](../../../docs/package-strategies/AGENTS.md#syncing-docs-and-metadata)
   更新注释、[定制记录](../../../docs/regression/AGENTS.md)、[支持表](../../../docs/packages.md)
   及发布排除项。

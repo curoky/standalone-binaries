@@ -113,9 +113,11 @@ nix build .#tarballs.<system>.<name> --out-link result-archive
 - 功能 smoke test：运行 `--version` 及涉及改动的功能。Wrapper 必须验证资源、CA、helper
   和同级 runtime；仅能启动不足以证明资源路径正确。确认无实际运行期 `/nix/store` 依赖。
 
-先验证受影响目标，再按影响范围运行包选择与 scope 门禁、`nix flake check --all-systems --no-build`、
-`nix build .#all-fast` 或对应组件测试。报告时写清执行平台、命令、成功/失败阶段和未验证项，
-将 eval、缓存命中、source 构建、artifact 校验与 smoke test 分开说明。
+先在本地可用环境验证受影响目标，再按影响范围运行包选择与 scope 门禁、
+`nix flake check --all-systems --no-build`、`nix build .#all-fast` 或对应组件测试。
+本地缺少 `aarch64-linux` 或 `aarch64-darwin` 环境时，默认假设其余适用平台可通过构建并一并
+接入或提交，等待 CI 验证结果。报告时写清执行平台、命令、成功/失败阶段和待 CI 验证项，将
+eval、缓存命中、source 构建、artifact 校验与 smoke test 分开说明。
 
 ## Syncing docs and metadata
 
