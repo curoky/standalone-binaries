@@ -14,6 +14,7 @@ let
   gpgme = pkgsStatic.callPackage ./regression/gpgme { };
   # nixpkgs#569314 已在 master 修复 musl close_range；unstable 包含后切回默认 pkgsStatic。
   aardvark-dns = envs.master.pkgsStatic.aardvark-dns;
+  hurl = pkgs.callPackage ./hurl { inherit (pkgsStatic) hurl libiconvReal openssl; };
   libavif = pkgsStatic.callPackage ./regression/libavif { };
   libheif = lib.getOutput "bin" (pkgsStatic.callPackage ./regression/libheif { });
   ncdu = pkgsStatic.callPackage ./regression/ncdu { nativePkgs = pkgs; };
@@ -62,6 +63,7 @@ let
     parallel = pkgs.callPackage ./perlPackages/parallel.nix { };
 
     # Rust.
+    inherit hurl;
     inherit rumdl;
 
     # Go.
@@ -258,6 +260,7 @@ in
 if system == "aarch64-linux" then
   {
     inherit
+      hurl
       libavif
       libheif
       ncdu

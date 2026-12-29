@@ -8,6 +8,9 @@
 
 ## Shared fixes
 
+`hurl` 与 x86_64 共用 [`packages/hurl/`](../../packages/hurl/) 的 CA bundle 和相对路径
+wrapper。Hurl 二进制来自 stock nixpkgs 静态包。
+
 `libavif` 与 x86_64 共用 [`packages/regression/libavif/`](../../packages/regression/libavif/)：
 在静态构建下屏蔽 `libyuv` 共享目标，关闭 `libavif` 的 `BUILD_SHARED_LIBS` 与
 `gdk-pixbuf` 插件及相应 `postInstall`/`postFixup`。不启用公共 producer overlay；

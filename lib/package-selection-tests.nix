@@ -41,6 +41,7 @@ let
         }
       );
       expected = [
+        "hurl"
         "libavif"
         "libheif"
         "ncdu"
