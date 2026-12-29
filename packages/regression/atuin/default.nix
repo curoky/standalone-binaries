@@ -1,23 +1,30 @@
-# Atuin 的 SQLx proc macro 在 build 平台加载 SQLite/OpenSSL；stock cross
-# derivation 将 target musl 库用于 proc macro，且遗漏 native zlib。为 host
-# pkg-config 单独选择 build-platform 库，保留 target 静态依赖。
-# Atuin 的 Luau 依赖还链接非 PIC 的静态 libstdc++，Rust 默认 static-PIE
-# 无法链接它；musl target 使用 static relocation。上游正确区分 SQLx
-# host/target 库并支持静态 C++ 链接后逐项删除。
+# SQLx proc macro 使用 build-platform SQLite/OpenSSL，在 Linux 还需 zlib。
+# Cargo 的目标 pkg-config 必须显式指向 Nix 的 target wrapper。
+# 通过 pkg-config 探测 SQLite 时 libsqlite3-sys 不传递 include 路径，smolqlite 需要
+# sqlite3ext.h。musl 上 Luau 的静态 libstdc++ 需 static relocation，
+# smolqlite 的 C++23 std::format 需 libgcc 提供 __extendbfsf2。
+# 上游区分 Cargo 的两套 pkg-config、传递头文件并支持静态 C++ 链接后逐项删除。
 {
   lib,
   atuin,
-  nativePkgs,
+  sqlite,
+  stdenv,
+  zlib,
 }:
+let
+  cargoTarget = lib.replaceStrings [ "-" ] [ "_" ] stdenv.hostPlatform.rust.rustcTarget;
+in
 atuin.overrideAttrs (old: {
-  nativeBuildInputs = old.nativeBuildInputs ++ [
-    nativePkgs.pkg-config
-    nativePkgs.sqlite
-    nativePkgs.openssl
-    nativePkgs.zlib
-  ];
-  env = (old.env or { }) // {
-    HOST_PKG_CONFIG = lib.getExe nativePkgs.pkg-config;
-    CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS = "-C relocation-model=static";
-  };
+  depsBuildBuild = old.depsBuildBuild ++ lib.optional stdenv.hostPlatform.isLinux zlib;
+  preBuild = (old.preBuild or "") + ''
+    export PKG_CONFIG_${cargoTarget}="$PKG_CONFIG"
+  '';
+  env =
+    (old.env or { })
+    // {
+      DEP_SQLITE3_INCLUDE = "${lib.getDev sqlite}/include";
+    }
+    // lib.optionalAttrs stdenv.hostPlatform.isLinux {
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS = "-C relocation-model=static -C link-arg=-lgcc";
+    };
 })

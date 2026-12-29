@@ -1,7 +1,5 @@
 # Darwin rsync 的 preBuild 引用 broken static Python，partial retry test 调用
 # 未加前缀的 cc -dynamiclib；注入 native Python 与 check CC。
-# 静态 IDN/t_acl 修复来自 nixpkgs#586590（暂由 packages/default.nix 选择 master）；
-# unstable 包含后切回默认 pkgsStatic。
 # libidn2 静态依赖的 libunistring 链接 GNU libiconvReal（_libiconv* ABI），而 rsync
 # 自身链接 Apple libiconv（支持 UTF-8-MAC）；在 LIBS 中追加 GNU libiconv.a 避免被
 # Apple libiconv.dylib 遮蔽。

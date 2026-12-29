@@ -12,6 +12,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | ---------------------------- | -------------------- | -- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------ | ---------------------------------------------------------------------------------- |
 | `artifact-darwin-cgo-resolv` | 🩹 公共 artifact patch | ✅ | 修正 Go/CGO 的 Nix resolver load command | 按 artifact 文档绕过修正后，全部 consumer 无需替换 | — | `cmd/artifact/binary.go`, `cmd/artifact/binary_test.go`, `lib/make-artifacts.nix` |
 | `aria2` | 📌 `24.11` + 📦 `bin` output | 🟡 | unstable 静态 darwin 缺 iconv 符号链接失败；CLI 位于独立 `bin` output | unstable 静态链接与 artifact 验证通过后删除 pin；保留 `bin` output | 624af665418d | `packages/upstream.nix` |
+| `atuin` | 🩹 本地 | ✅ | Cargo 使用目标 pkg-config，显式传递目标 SQLite 的 include 路径以便 `smolqlite` 编译 `sqlite3ext.h` | stock 静态构建、artifact 校验和搬迁后的 history 操作通过后删除 | c4761e97a7a1 | `packages/regression/atuin/` |
 | `autoconf` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/autoconf/` |
 | `automake` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/automake/` |
 | `biome` | ⏸️ 未接入 darwin | 🟡 | stock 冷构建仍在 fat-LTO 链接，尚未完成 checks 与 artifact 验证；未确认上游构建失败 | 在目标机完成 stock 构建、上游 checks 与搬迁运行验证后接入 | — | `packages/upstream.nix` |
@@ -59,7 +60,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `restic` | 📦 本地 | 🟡 | Darwin 使用 native Go builder，移除写入 SSH 与 Rclone store 路径的 wrapper | stock static Go 构建及搬迁通过后切回静态 package set，上游提供可搬迁的 unwrapped output 后直接选用 | — | `packages/restic/`, `packages/default.nix` |
 | `rime-plugins` | 📦 本地 | ❌ | 聚合多个 Rime 词库与转换结果 | 数据 bundle 是产品 | — | `packages/rime-plugins/` |
 | `rizin` | ⏸️ 停用 darwin | ❌ | 产品不要求 macOS 支持；仅在 Linux 包集合接入 | 产品边界，不作为上游回归目标 | — | `packages/default.nix` |
-| `rsync` | 📌 `master` + 🩹 + 📦 本地 | 🟡 | 静态 IDN/t_acl 修复暂取自 master（nixpkgs#586590）；`libunistring` 静态库需 GNU `libiconvReal`（`_libiconv*`），在 `LIBS` 中追加其 `libiconv.a` 避免被 Apple `libiconv.dylib` 遮蔽；preBuild 与 partial retry test 仍需 native Python/CC；libiconv 指系统库 | unstable 包含 #586590 后切回默认 channel；上游正确选择 native 工具并处理静态 `libunistring` 的 iconv 链接后删对应修正，保留系统 Apple iconv ABI（支持 `UTF-8-MAC`） | 52e9b487f718 | `packages/rsync/darwin.nix`、`packages/default.nix` |
+| `rsync` | 🩹 + 📦 本地 | 🟡 | `preBuild` 与 partial retry test 需 native Python/CC，静态 `libunistring` 需显式链接 GNU `libiconv.a`；rsync 使用系统 Apple iconv ABI（支持 `UTF-8-MAC`） | 上游正确选择 native 工具并处理静态 `libunistring` 的 iconv 链接后删对应修正，保留系统 Apple iconv ABI | 52e9b487f718 | `packages/rsync/darwin.nix`、`packages/default.nix` |
 | `rumdl` | 🩹 本地 | ✅ | Darwin `pkgsStatic` 仅暴露带 `arm64-apple-darwin-` 前缀的编译器，LSP code-block 测试调用 host `rustc` 编译临时 fixture 时找不到无前缀 `cc`；复用 `preCheck` 追加 `buildPackages.stdenv.cc/bin` 到 `PATH` | stock `pkgsStatic.rumdl` 无需额外 PATH 修正即通过全部 checks 与 artifact 校验后删除 | cdaea047fcab | `packages/regression/rumdl/`, `packages/default.nix` |
 | `smartmontools` | 🩹 本地 | 🟡 | 关外部 drive DB + native autoreconfHook/hostname（避 static Perl） | static Perl 修复后删 build-tool override；CLI 配置保留 | dc5d91f84032 | `packages/smartmontools/darwin.nix` |
 | `supercronic` | 📦 native selection | ✅ | native；resolver 由 artifact 修正 | `pkgsStatic` 可构建并 portable 后恢复默认 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go` |

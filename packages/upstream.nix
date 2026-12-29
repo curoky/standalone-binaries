@@ -165,9 +165,6 @@
   };
 
   # rust pkgs
-  atuin = {
-    platforms = [ "aarch64-darwin" ];
-  };
   bat = {
     platforms = [
       "x86_64-linux"

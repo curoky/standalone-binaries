@@ -2,7 +2,6 @@
   system,
   pkgs,
   pkgsStatic,
-  envs ? { },
 }:
 let
   inherit (pkgs) lib;
@@ -12,8 +11,7 @@ let
   conmon = pkgsStatic.conmon;
   crun = pkgsStatic.callPackage ./regression/crun { };
   gpgme = pkgsStatic.callPackage ./regression/gpgme { };
-  # nixpkgs#569314 已在 master 修复 musl close_range；unstable 包含后切回默认 pkgsStatic。
-  aardvark-dns = envs.master.pkgsStatic.aardvark-dns;
+  inherit (pkgsStatic) aardvark-dns;
   hurl = pkgs.callPackage ./hurl { inherit (pkgsStatic) hurl libiconvReal openssl; };
   libavif = pkgsStatic.callPackage ./regression/libavif { };
   libheif = lib.getOutput "bin" (pkgsStatic.callPackage ./regression/libheif { });
@@ -105,7 +103,7 @@ let
     wget = pkgsStatic.callPackage ./wget/linux.nix { };
 
     # Rust.
-    atuin = pkgsStatic.callPackage ./regression/atuin { nativePkgs = pkgs; };
+    atuin = pkgsStatic.callPackage ./regression/atuin { };
     mise = pkgsStatic.callPackage ./mise { };
     pnpm = pkgsStatic.callPackage ./regression/pnpm/linux.nix { };
 
@@ -123,10 +121,6 @@ let
       inherit (pkgs) symlinkJoin;
     };
     # Archived older clang-tools majors; only keep the latest active.
-    # clang-tools-18 = (envs."26.05".pkgsStatic.callPackage ./clang-tools { }) {
-    #   llvmPackages = envs."26.05".pkgsStatic.llvmPackages_18;
-    #   version = "18.0.0";
-    # };
     # clang-tools-19 = mkClangTools {
     #   llvmPackages = pkgsStatic.llvmPackages_19;
     #   version = "19.0.0";
@@ -214,6 +208,7 @@ let
   };
 
   darwin = {
+    atuin = pkgsStatic.callPackage ./regression/atuin { };
     git-annex = pkgsStatic.callPackage ./git-annex { };
 
     # Partial-static C packages.
@@ -223,10 +218,9 @@ let
     poppler = pkgsWithGraphite2.callPackage ./poppler { };
     postgresql = pkgsStatic.callPackage ./postgresql/darwin.nix { };
     pkgconf = pkgsStatic.callPackage ./pkgconf { };
-    # nixpkgs#586590 已在 master 修复静态 IDN/t_acl；unstable 包含后切回默认 pkgsStatic。
-    rsync = envs.master.pkgsStatic.callPackage ./rsync/darwin.nix {
-      inherit (envs.master.pkgs) libiconv;
-      nativePkgs = envs.master.pkgs;
+    rsync = pkgsStatic.callPackage ./rsync/darwin.nix {
+      inherit (pkgs) libiconv;
+      nativePkgs = pkgs;
     };
     smartmontools = pkgsStatic.callPackage ./smartmontools/darwin.nix { nativePkgs = pkgs; };
     tesseract = pkgsStatic.callPackage ./tesseract/darwin.nix {
