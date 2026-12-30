@@ -2,11 +2,11 @@
   system,
   pkgs,
   pkgsStatic,
+  envs,
 }:
 let
   inherit (pkgs) lib;
   mergePackageSets = import ../lib/merge-package-sets.nix { inherit lib; };
-  mkClangTools = pkgsStatic.callPackage ./clang-tools { };
   mkPython = pkgsStatic.callPackage ./pythonPackages/python { };
   conmon = pkgsStatic.conmon;
   crun = pkgsStatic.callPackage ./regression/crun { };
@@ -120,27 +120,16 @@ let
       llvmPackages = pkgsStatic.llvmPackages_22;
       inherit (pkgs) symlinkJoin;
     };
-    # Archived older clang-tools majors; only keep the latest active.
-    # clang-tools-19 = mkClangTools {
-    #   llvmPackages = pkgsStatic.llvmPackages_19;
-    #   version = "19.0.0";
-    # };
-    # clang-tools-20 = mkClangTools {
-    #   llvmPackages = pkgsStatic.llvmPackages_20;
-    #   version = "20.0.0";
-    # };
-    # clang-tools-21 = mkClangTools {
-    #   llvmPackages = pkgsStatic.llvmPackages_21;
-    #   version = "21.0.0";
-    # };
-    # clang-tools-22 = mkClangTools {
-    #   llvmPackages = pkgsStatic.llvmPackages_22;
-    #   version = "22.0.0";
-    # };
-    clang-tools-23 = mkClangTools {
-      llvmPackages = pkgsStatic.llvmPackages_23;
-      version = "23.0.0";
-    };
+    # 只发布当前 clang-tools 主版本，旧版本接线见 Git 历史。
+    # 回到 26.11 的 LLVM 23.1.6，直到 unstable 的静态 libedit 能正确链接 termcap。
+    clang-tools-23 =
+      let
+        clangToolsPkgs = envs."26.11".pkgsStatic;
+      in
+      (clangToolsPkgs.callPackage ./clang-tools { }) {
+        llvmPackages = clangToolsPkgs.llvmPackages_23;
+        version = "23.0.0";
+      };
 
     # Python.
     python312 = mkPython {

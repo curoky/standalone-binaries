@@ -38,6 +38,7 @@ let
           system = "aarch64-linux";
           pkgs = { inherit lib; };
           pkgsStatic = { };
+          envs = { };
         }
       );
       expected = [

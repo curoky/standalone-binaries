@@ -28,7 +28,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `git-lfs` | 🩹 本地 | ✅ | preBuild 与 goModules 的 man-page generator 需 native Go/CGO=0；仅关闭 CGO 仍继承 cross Go 外链默认值并缺 runtime/cgo 与 gcc；target 保持上游链接与 checks | stock generator 正确区分 host/target Go 配置后删除 | cdaea047fcab | `packages/regression/git-lfs/`, `packages/default.nix` |
 | `go-build-tool` | 🩹 公共 package-set patch | ✅ | 默认及版本化 `buildGoModule` 的 native Go 移除三个资源路径 patch；未移除时 Age 最终二进制仍嵌入失效的 tzdata/IANA store 路径 | stock native Go 不再向 consumer 嵌入 store 资源路径 | cdaea047fcab | `packages/regression/go-build-tool/`, `packages/static-build-tools.nix` |
 | `busybox` | 🩹 + 📦 本地 | 🟡 | udhcpc 与配套脚本改为 sibling 相对定位 | 上游支持可搬运资源定位后删 patch；保留脚本 packaging | cdaea047fcab | `packages/busybox/` |
-| `clang-tools-23` | 📦 本地 | ❌ | 固定 LLVM 23，只提取瘦身 `clang-format-23` | 多版本单工具发布是产品决策 | — | `packages/clang-tools/` |
+| `clang-tools-23` | 📌 `26.11` + 📦 本地 | 🟡 | unstable 的 LLVM 23.1.7 静态链接 `libedit.a` 时缺少 termcap 符号，`26.11` 提供 23.1.6；只发布瘦身 `clang-format-23` | unstable 通过静态源码构建与完整 artifact 验证后删除 pin，保留版本化单工具产物 | c4761e97a7a1 | `packages/default.nix`, `packages/clang-tools/` |
 | `clang18` | 📌 `26.05` + 📦 output 选择 | ❌ | unstable 已移除 `llvmPackages_18`，固定到 `26.05`；x86_64 合并上游 out/lib 定位 builtin headers | 多版本发布与完整输出是产品边界，不属去 pin 回归 | 23bf3288d87f | `packages/upstream.nix` |
 | `clang19–20` | 📦 output 选择 | ❌ | x86_64 合并上游 out/lib，让 compiler 能在搬迁后定位 builtin headers | CLI 与 builtin headers 的完整输出是产品边界 | — | `packages/upstream.nix` |
 | `clang21–22` | 🩹 + 📦 本地 | 🟡 | 移除 nixpkgs 的绝对 CLANG_RESOURCE_DIR，恢复 LLVM 相对资源定位；合并 out/lib 资源 | stock compiler 与 helpers 在搬迁后能编译包含 builtin headers 的源码后删除 override；保留完整输出 | — | `packages/clang/` |

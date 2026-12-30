@@ -60,7 +60,12 @@ let
 
   upstreamPackages = makeManifestPackages system (import ../packages/upstream.nix);
   localPackages = import ../packages {
-    inherit system pkgs pkgsStatic;
+    inherit
+      system
+      pkgs
+      pkgsStatic
+      envs
+      ;
   };
   sourcePackages = mergePackageSets system {
     upstream = upstreamPackages;
