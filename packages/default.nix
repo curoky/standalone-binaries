@@ -209,7 +209,6 @@ let
 
   darwin = {
     atuin = pkgsStatic.callPackage ./regression/atuin { };
-    git-annex = pkgsStatic.callPackage ./git-annex { };
 
     # Partial-static C packages.
     ffmpeg = pkgsStatic.callPackage ./ffmpeg/darwin.nix { };
