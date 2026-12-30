@@ -104,6 +104,18 @@ nix build .#packages.<system>.<name>
 nix build .#tarballs.<system>.<name> --out-link result-archive
 ```
 
+在 `x86_64-linux` 上可直接交叉构建正式接入 `aarch64-linux` 的包，按最终导出名选择：
+
+```bash
+nix eval --json .#cross.aarch64-linux --apply builtins.attrNames
+nix build '.#cross.aarch64-linux.s6^*' --no-link --print-out-paths
+```
+
+`cross.aarch64-linux.<name>` 构建可搬运目录，`^archive` 选择 tar.gz，`^*` 同时返回两者。
+它使用 ARM64 的 manifest、channel、output 与本地修正，在 x86_64 上运行构建工具和 artifact 校验，
+并检查归档中的 Linux ELF 为 AArch64。需要执行目标程序的构建步骤和运行测试仍需要可执行 ARM64
+代码的环境。正式发布和缓存以目标平台原生构建为准。
+
 把归档解压到不同目录后验证：
 
 - Linux：对入口和 helper 用 `file`、`readelf -l -d` 检查静态 ELF、无动态 interpreter

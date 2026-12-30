@@ -100,8 +100,10 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `rizin` | 🩹 + 📦 本地 | 🟡 | native Python/Perl/CC、wrap 与 libdemangle 静态构建修正；恢复上游 portable 路径和相对 Meson 目录，x86.as 使用包内静态 GNU assembler | 上游逐项补齐后删除构建修正；保留资源和 helper portability | cdaea047fcab | `packages/rizin/` |
 | `rumdl` | 🩹 本地 | ✅ | LSP code-block 测试调用 host `rustc` 编译临时 fixture 时找不到无前缀 `cc`；仅在 `preCheck` 追加 `buildPackages.stdenv.cc/bin` 到 `PATH`（避免 `nativeCheckInputs` 的 setup hook 污染 proc-macro 静态链接） | stock `pkgsCross` musl `pkgsStatic.rumdl` 无需额外 PATH 修正即通过全部 checks 与 artifact 校验后删除 | cdaea047fcab | `packages/regression/rumdl/`, `packages/default.nix` |
 | `s6` | 🩹 本地 | 🟡 | 去 baked prefix patch | 输出无 store 路径 | cdaea047fcab | `packages/s6Packages/s6.nix` |
-| `s6-linux-init` | 🩹 + 📦 本地 | 🟡 | 去 baked prefix patch + symlinkJoin | 产物与生成脚本无 store 路径 | cdaea047fcab | `packages/s6Packages/s6-linux-init.nix` |
-| `s6-rc` | 🩹 本地 | 🟡 | 去 baked prefix patch | 产物与生成服务无 store 路径 | cdaea047fcab | `packages/s6Packages/s6-rc.nix` |
+| `s6-dns`, `s6-linux-utils`, `s6-portable-utils` | 🩹 本地 | 🟡 | DNS helper、fstab 生成服务和 portable helper 从 PATH 找命令 | stock 搬迁后可调用对应 helper，生成的服务无 store 路径 | — | `packages/default.nix` |
+| `s6-linux-init` | 🩹 + 📦 本地 | 🟡 | 移除硬编码 prefix，合并输出并从包内相对路径查找模板 | 产物与生成脚本无 store 路径，搬迁后 maker 能默认找到模板 | cdaea047fcab | `packages/s6Packages/s6-linux-init.nix` |
+| `s6-networking` | 🩹 本地 | 🟡 | TCP/TLS helpers 从 PATH 查找，LibreSSL 使用宿主 `/etc/ssl` | 搬迁后可启动 TCP/TLS helpers 且保持宿主证书查找 | — | `packages/s6Packages/s6-networking.nix` |
+| `s6-rc` | 🩹 本地 | 🟡 | 移除硬编码 helper prefix，默认 boot database 使用 `/etc/s6-rc/compiled/current` | 产物与生成服务无 store 路径 | cdaea047fcab | `packages/s6Packages/s6-rc.nix` |
 | `su` | 🩹 + 📦 本地 | 🟡 | x86_64 经由局部 `libbsd` scope 避开 AVX-512 下 `explicit_bzero` 信号栈中止；与 `shadow` 分别发布 `su` output 是产品边界 | `libbsd` scope 移除后切回 `packages/upstream.nix`；保留独立 output | cdaea047fcab | `packages/regression/libbsd/`, `packages/default.nix` |
 | `skaware-build-pkg-config` | 🩹 共享 producer scope | 🟡 | 整组 Skaware/s6 工具在局部 scope 注入无前缀 build-platform `pkg-config`（上游 `--with-pkgconfig=pkg-config` 找不到 cross 带前缀 wrapper）；保持原有各包输出与资源修正 | 上游改用带前缀 `PKG_CONFIG` 或无前缀 build-platform `pkg-config` 后删除 builder override | cdaea047fcab | `packages/regression/skaware-build-tools/`, `packages/default.nix` |
 | `sudo` | 🩹 本地 | 🟡 | 去 pam（`--disable-pam`）纯静态；setuid 外部设置 | 上游 pam 可静态化后删 override；setuid 边界保留 | b4fd65b198c5 | `packages/regression/sudo/` |

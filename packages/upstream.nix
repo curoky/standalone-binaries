@@ -5,7 +5,7 @@
 #     # 省略 platforms 时启用全部支持平台。
 #     platforms = [ "x86_64-linux" "aarch64-darwin" ];
 #     version  = "unstable";   # flake.nix 中锁定的 channel 或 pin
-#     isStatic = true;         # true 选择 pkgsStatic，false 选择 pkgs
+#     isStatic = true;         # true 选择静态 target package set，false 选择非静态 target package set
 #     output   = [ "out" ];    # 要发布的 derivation outputs
 #     alias    = "name";       # 导出名，默认与 key 相同
 #     "aarch64-darwin" = { version = "24.11"; };

@@ -100,7 +100,7 @@ mergePackageSets checkedSystem (
 
       targetVer = conf.version or "unstable";
       env = envs.${targetVer};
-      base = if conf.isStatic or true then env.pkgsStatic else env.pkgs;
+      base = if conf.isStatic or true then env.pkgsStatic else env.pkgsDynamic;
 
       rawPkg = lib.getAttrFromPath (lib.splitString "." name) base;
 

@@ -28,6 +28,13 @@ let
   skawarePackages = pkgsWithLibressl.callPackage ./regression/skaware-build-tools {
     nativePkgs = pkgs;
   };
+  # Skaware tools and their generated scripts locate sibling commands via PATH.
+  withoutSkawareAbsolutePaths =
+    pkg:
+    pkg.overrideAttrs (old: {
+      configureFlags = lib.remove "--enable-absolute-paths" old.configureFlags;
+    });
+  s6Dns = withoutSkawareAbsolutePaths skawarePackages.s6-dns;
 
   common = {
     # Resource bundles.
@@ -169,10 +176,18 @@ let
       inherit s6 execline;
       s6-rc = skawarePackages.s6-rc;
     };
-    s6-dns = lib.getOutput "bin" skawarePackages.s6-dns;
-    s6-linux-utils = lib.getOutput "bin" skawarePackages.s6-linux-utils;
-    s6-networking = lib.getOutput "bin" skawarePackages.s6-networking;
-    s6-portable-utils = lib.getOutput "bin" skawarePackages.s6-portable-utils;
+    s6-dns = lib.getOutput "bin" s6Dns;
+    s6-linux-utils = lib.getOutput "bin" (
+      withoutSkawareAbsolutePaths (skawarePackages.s6-linux-utils.override { inherit execline; })
+    );
+    s6-networking = pkgsWithLibressl.callPackage ./s6Packages/s6-networking.nix {
+      inherit execline s6;
+      s6-dns = s6Dns;
+      s6-networking = skawarePackages.s6-networking;
+    };
+    s6-portable-utils = lib.getOutput "bin" (
+      withoutSkawareAbsolutePaths skawarePackages.s6-portable-utils
+    );
 
     # Podman / container stack.
     buildah = pkgsStatic.callPackage ./regression/buildah { };
@@ -249,6 +264,16 @@ if system == "aarch64-linux" then
       nil
       restic
       rumdl
+      ;
+    inherit (linux)
+      execline
+      s6
+      s6-dns
+      s6-linux-init
+      s6-linux-utils
+      s6-networking
+      s6-portable-utils
+      s6-rc
       ;
   }
 else

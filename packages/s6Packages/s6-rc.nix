@@ -7,6 +7,7 @@
 # 3. Configure independently hardcodes `S6RC_EXTLIBEXECPREFIX`, which embeds
 #    `s6-rc-oneshot-run` and `s6-rc-fdholder-filler`; clear that macro while
 #    retaining the inherited cross-build postConfigure work.
+# 4. Use the host's conventional boot database path for s6-rc-init defaults.
 #
 # Remove these changes when upstream generates services without store prefixes.
 {
@@ -20,7 +21,9 @@
   inherit s6 execline;
 }).overrideAttrs
   (oldAttrs: {
-    configureFlags = lib.filter (f: f != "--enable-absolute-paths") oldAttrs.configureFlags;
+    configureFlags = lib.remove "--enable-absolute-paths" oldAttrs.configureFlags ++ [
+      "--bootdb=/etc/s6-rc/compiled/current"
+    ];
 
     postConfigure = (oldAttrs.postConfigure or "") + ''
       sed -i 's|^#define S6RC_EXTLIBEXECPREFIX .*|#define S6RC_EXTLIBEXECPREFIX ""|' \

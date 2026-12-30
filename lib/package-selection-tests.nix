@@ -11,12 +11,12 @@ let
       "aarch64-linux"
       "aarch64-darwin"
     ];
-    envs.unstable.pkgsStatic = {
-      first = {
-        outPath = "/first";
-      };
-      second = {
-        outPath = "/second";
+    envs.unstable = {
+      pkgs.first.outPath = "/build-first";
+      pkgsDynamic.first.outPath = "/target-first";
+      pkgsStatic = {
+        first.outPath = "/first";
+        second.outPath = "/second";
       };
     };
   };
@@ -42,6 +42,7 @@ let
         }
       );
       expected = [
+        "execline"
         "hurl"
         "libavif"
         "libheif"
@@ -49,6 +50,13 @@ let
         "nil"
         "restic"
         "rumdl"
+        "s6"
+        "s6-dns"
+        "s6-linux-init"
+        "s6-linux-utils"
+        "s6-networking"
+        "s6-portable-utils"
+        "s6-rc"
       ];
     };
     testDisjointSources = {
@@ -133,6 +141,10 @@ let
     testLinuxPlatformSource = {
       expr = (select "x86_64-linux" splitPlatforms).tool.outPath;
       expected = "/first";
+    };
+    testNonStaticSourceUsesTargetPackageSet = {
+      expr = (select "aarch64-linux" { first.isStatic = false; }).first.outPath;
+      expected = "/target-first";
     };
     testDarwinPlatformSource = {
       expr = (select "aarch64-darwin" splitPlatforms).tool.outPath;

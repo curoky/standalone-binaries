@@ -4,16 +4,20 @@
   channels,
   pins,
 }:
-system:
+{
+  system,
+  buildSystem ? system,
+}:
 let
   isDarwin = lib.hasSuffix "darwin" system;
+  isCross = buildSystem != system;
 
   # Linux uses a musl cross-static set so the target stays fully static while
   # build tools can reuse the native glibc Rust and LLVM toolchains.
   mkEnv =
     input:
     let
-      base = import input { inherit system; };
+      base = import input { system = buildSystem; };
       rawLinuxStatic =
         if system == "aarch64-linux" then
           base.pkgsCross.aarch64-multiplatform-musl.pkgsStatic
@@ -34,6 +38,7 @@ let
     in
     {
       pkgs = base;
+      pkgsDynamic = if isCross then base.pkgsCross.aarch64-multiplatform else base;
       inherit pkgsStatic rawPkgsStatic;
     };
 
@@ -52,6 +57,7 @@ let
   mergePackageSets = import ./merge-package-sets.nix { inherit lib; };
   makeArtifacts = import ./make-artifacts.nix {
     inherit pkgs artifactTool validateNativeBuildInputs;
+    arm64Binutils = if isCross then pkgsStatic.stdenv.cc.bintools else null;
   };
   makeProbeArtifacts = import ./make-artifacts.nix {
     inherit pkgs artifactTool;
@@ -136,6 +142,11 @@ in
     ) (builtins.attrValues cacheRoots)
     ++ lib.mapAttrsToList (_: output: output.outPath) intermediates
   );
-  inherit probe intermediates cacheRoots;
+  inherit
+    probe
+    intermediates
+    cacheRoots
+    artifacts
+    ;
   sources = sourcePackages;
 }

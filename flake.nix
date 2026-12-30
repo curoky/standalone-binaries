@@ -44,7 +44,7 @@
           pins
           ;
       };
-      perSystemOutputs = lib.genAttrs systems makeSystemOutputs;
+      perSystemOutputs = lib.genAttrs systems (system: makeSystemOutputs { inherit system; });
     in
     lib.genAttrs [
       "packages"
@@ -55,5 +55,12 @@
       "gcRoots"
       "intermediates"
       "checks"
-    ] (name: lib.mapAttrs (_: outputs: outputs.${name}) perSystemOutputs);
+    ] (name: lib.mapAttrs (_: outputs: outputs.${name}) perSystemOutputs)
+    // {
+      cross.aarch64-linux =
+        (makeSystemOutputs {
+          system = "aarch64-linux";
+          buildSystem = "x86_64-linux";
+        }).artifacts;
+    };
 }

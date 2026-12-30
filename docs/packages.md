@@ -221,7 +221,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `cronie` | ✅ | ✅ |
 | `dool` | 🩹 | — |
 | `ethtool` | ✅ | ✅ |
-| `execline` | 🩹 | — |
+| `execline` | 🩹 | 🩹 |
 | `fuse3` | ✅ | ✅ |
 | `glibcLocales` | ✅ | ✅ |
 | `iproute2` | ✅ | ✅ |
@@ -259,13 +259,13 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `python314` | 🩹 | — |
 | `python315` | 🩹 | — |
 | `qemu-user` | ✅ 📌 | ✅ 📌 |
-| `s6` | 🩹 | — |
-| `s6-dns` | 🩹 | — |
-| `s6-linux-init` | 🩹 | — |
-| `s6-linux-utils` | 🩹 | — |
-| `s6-networking` | 🩹 | — |
-| `s6-portable-utils` | 🩹 | — |
-| `s6-rc` | 🩹 | — |
+| `s6` | 🩹 | 🩹 |
+| `s6-dns` | 🩹 | 🩹 |
+| `s6-linux-init` | 🩹 | 🩹 |
+| `s6-linux-utils` | 🩹 | 🩹 |
+| `s6-networking` | 🩹 | 🩹 |
+| `s6-portable-utils` | 🩹 | 🩹 |
+| `s6-rc` | 🩹 | 🩹 |
 | `shadow` | 🩹 | — |
 | `strace` | ✅ | ✅ |
 | `su` | 🩹 | — |

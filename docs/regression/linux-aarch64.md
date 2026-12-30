@@ -38,6 +38,11 @@ LSP 回归测试。不启用公共 producer overlay；删除条件见 [Linux 回
 仅在 `preCheck` 追加 `buildPackages.stdenv.cc/bin` 到 `PATH`，避免 LSP code-block 测试调用
 host `rustc` 时找不到无前缀 `cc`。不启用公共 producer overlay；删除条件见 [Linux 回归表](linux.md)。
 
+`execline` 和 `s6` 全套工具与 x86_64 共用 [`packages/s6Packages/`](../../packages/s6Packages/)
+的路径修正、`s6-linux-init` 模板包装和 [Skaware scope](../../packages/regression/skaware-build-tools/)
+的 build-platform `pkg-config` 修正。`s6-networking` 同样复用
+[LibreSSL 的静态构建修正](../../packages/regression/libressl/)。删除条件见 [Linux 回归表](linux.md)。
+
 ## Platform exclusions
 
 | 包 | 定制 | 回归 | 原因与保留边界 | 回归判据 | 已测 unstable | 来源 |
@@ -59,10 +64,6 @@ host `rustc` 时找不到无前缀 `cc`。不启用公共 producer overlay；删
 | `pixi` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 在 ARM64 musl 构建期，cc-rs 找不到 `aarch64-linux-gnu-gcc`（exit 101） | stock 包无需本地修正完成构建及 artifact 校验后恢复 | cdaea047fcab | `packages/upstream.nix` |
 | `pnpm` | ⏸️ 停用 aarch64 | ❌ | ARM64 Linux 不再作为 pnpm 的发布目标 | 重新纳入产品范围且 stock 包完整构建及 artifact 校验通过后恢复 | — | `packages/upstream.nix` |
 | `python311` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 带动态 ELF `lib-dynload/*.so`，不满足 Linux 纯静态产物约束 | stock artifact 不再包含动态 ELF 后恢复 | b4fd65b198c5 | `packages/upstream.nix` |
-| `s6-dns` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要 skaware pkg-config producer override；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | f4a03c008967 | `packages/upstream.nix` |
-| `s6-linux-utils` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要 skaware pkg-config producer override；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | f4a03c008967 | `packages/upstream.nix` |
-| `s6-networking` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要 skaware pkg-config producer override；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | f4a03c008967 | `packages/upstream.nix` |
-| `s6-portable-utils` | ⏸️ 停用 aarch64 | 🟡 | 最新版需要 skaware pkg-config producer override；共享 x86_64 修正尚未在 ARM64 验证 | stock 或共享修正完成构建及 artifact 校验后恢复 | f4a03c008967 | `packages/upstream.nix` |
 | `tesseract` | ⏸️ 停用 aarch64 | 🟡 | stock wrapper 归档后递归调用自身且 tessdata 路径失效；共享 x86_64 包装尚未在 ARM64 验证 | stock 或共享包装能以相对路径找到真实二进制和 tessdata 并完成 OCR 后恢复 | b4fd65b198c5 | `packages/default.nix`, `packages/tesseract/` |
 | `ty` | ⏸️ 停用 aarch64 | 🟡 | stock unstable 在 `ubuntu-24.04-arm` runner 连续两次构建约 16.5 分钟时被 shutdown signal（exit 143）终止 | stock 包无需本地修正完成 ARM64 CI 构建及 artifact 校验后恢复 | cdaea047fcab | `packages/upstream.nix` |
 | `git-lfs` | ⏸️ 停用 aarch64 | 🟡 | man-page generator 继承 cross Go 的外链默认值却缺 native CC；stock ARM 同样使用 cross builder | stock generator 正确区分 host/target，完整 checks/artifact 通过后恢复 | — | `packages/upstream.nix`, `packages/regression/git-lfs/` |
