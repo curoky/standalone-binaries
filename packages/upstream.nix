@@ -165,6 +165,7 @@
   };
 
   # rust pkgs
+  b3sum = { };
   bat = {
     platforms = [
       "x86_64-linux"
@@ -451,6 +452,11 @@
     platforms = [ "aarch64-darwin" ];
     version = "26.11";
     isStatic = false;
+  };
+  cloudflared = {
+    "aarch64-darwin" = {
+      isStatic = false;
+    };
   };
   croc = {
     "aarch64-darwin" = {

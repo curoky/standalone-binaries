@@ -37,6 +37,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `autoconf` | 🩹 | — | 🩹 |
 | `automake` | 🩹 | — | 🩹 |
 | `bash` | ✅ | — | ✅ |
+| `b3sum` | ✅ | ✅ | ✅ |
 | `bat` | ✅ | — | ✅ |
 | `bats` | ✅ | ✅ | ✅ |
 | `bazelisk` | ✅ | ✅ | ✅ |
@@ -48,6 +49,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `bzip2` | ✅ | ✅ | ✅ |
 | `cacert` | ✅ | ✅ | ✅ |
 | `cloc` | 🩹 | — | 🩹 |
+| `cloudflared` | ✅ | ✅ | ✅ |
 | `cmake` | ✅ | ✅ | — |
 | `cmake_3_27_9` | 🩹 | — | — |
 | `cmake_4_1_2` | 🩹 | — | — |
