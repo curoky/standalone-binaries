@@ -342,7 +342,6 @@
       "x86_64-linux"
       "aarch64-linux"
     ];
-    version = "26.11";
   };
   strace = {
     platforms = [
@@ -707,7 +706,6 @@
 
   ## ---- cross-platform with per-platform overrides -----------------------
   aria2 = {
-    version = "26.11";
     output = [ "bin" ];
     "aarch64-darwin" = {
       version = "24.11";
