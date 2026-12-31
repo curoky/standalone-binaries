@@ -12,7 +12,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | ---------------------------- | -------------------- | -- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------ | ---------------------------------------------------------------------------------- |
 | `artifact-darwin-cgo-resolv` | 🩹 公共 artifact patch | ✅ | 修正 Go/CGO 的 Nix resolver load command | 按 artifact 文档绕过修正后，全部 consumer 无需替换 | — | `cmd/artifact/binary.go`, `cmd/artifact/binary_test.go`, `lib/make-artifacts.nix` |
 | `aria2` | 📌 `24.11` + 📦 `bin` output | 🟡 | unstable 静态 darwin 缺 iconv 符号链接失败；CLI 位于独立 `bin` output | unstable 静态链接与 artifact 验证通过后删除 pin；保留 `bin` output | 624af665418d | `packages/upstream.nix` |
-| `atuin` | 🩹 本地 | ✅ | Cargo 使用目标 pkg-config，显式传递目标 SQLite 的 include 路径以便 `smolqlite` 编译 `sqlite3ext.h` | stock 静态构建、artifact 校验和搬迁后的 history 操作通过后删除 | c4761e97a7a1 | `packages/regression/atuin/` |
+| `atuin` | 🩹 本地 | ✅ | `libsqlite3-sys` 默认探测到供 SQLx proc macro 使用的动态 SQLite。显式选用目标静态库，并向 `smolqlite` 提供 `sqlite3ext.h` 的 include 路径 | stock 使用目标静态 SQLite 并传递头文件路径，且通过 artifact 校验和搬迁后的 history 操作后删除 | c4761e97a7a1 | `packages/regression/atuin/` |
 | `autoconf` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/autoconf/` |
 | `automake` | 📦 本地 | ❌ | 相对路径 wrappers 定位配套脚本 | 上游入口无需 Nix store 路径时再评估 | — | `packages/automake/` |
 | `biome` | ⏸️ 未接入 darwin | 🟡 | stock 冷构建仍在 fat-LTO 链接，尚未完成 checks 与 artifact 验证；未确认上游构建失败 | 在目标机完成 stock 构建、上游 checks 与搬迁运行验证后接入 | — | `packages/upstream.nix` |
