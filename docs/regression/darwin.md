@@ -53,6 +53,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `pkgconf` | 📦 本地 | ❌ | 改系统路径，避免二进制残留 store 路径 | unwrapped 入口与系统默认目录是 standalone 产品配置 | — | `packages/pkgconf/` |
 | `parallel` | 📦 本地 | ❌ | 多入口 sibling Perl wrappers | runtime packaging 必须保留 | — | `packages/perlPackages/parallel.nix` |
 | `pango` (imagemagick 内部) | 🩹 内部依赖 | ✅ | 公共 cross file 已生成 aarch64，仍缺 macos subsystem/ObjC 配置；局部 cross file 保留至 Darwin 完成移除验证 | nixpkgs cross file 直接生成标准 CPU family/subsystem，且 ImageMagick 完整 artifact 通过后删除 override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
+| `oxfmt` / `oxlint` | 📦 本地 | ❌ | nixpkgs 构建 npm 版（Node.js wrapper + N-API addon）；改为编译上游 GitHub release 同款纯 Rust CLI，与 Linux 共用；版本、源码和 vendor 依赖沿用 nixpkgs | 不依赖 Node.js 的单文件 CLI 是产品边界 | — | `packages/oxc/` |
 | `perl` | 🩹 + 📦 本地 | 🟡 | 静态依赖、相对 install name 与 wrapper | 只删除 stock 已覆盖的依赖/link patch | — | `packages/perlPackages/` |
 | `postgresql` | 🩹 + 📦 本地 | 🟡 | 基于 `pkgsStatic.libpq` 追加 psql；OpenSSL 使用 macOS 系统目录，移除上游 Linux CA 路径与 Nix profile fallback patch | `pkgsStatic.libpq` 上游提供 psql，且 OpenSSL 的证书与资源默认路径均不依赖 store | dc5d91f84032 | `packages/postgresql/` |
 | `radare2` | ⏸️ 停用 darwin | ❌ | 产品不要求 macOS 支持；仅在 Linux 包集合接入 | 产品边界，不作为上游回归目标 | — | `packages/upstream.nix` |
@@ -73,3 +74,4 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `zsh` | 🩹 + 📦 本地 | 🟡 | 常用 optional modules 的共享 patches + FPATH wrapper + 相对 module path/zshenv packaging | 逐项删编译 patch，验证所选 modules 功能并保留 relocation packaging | — | `packages/zsh/` |
 | `zsh-plugins` | 📦 本地 | ❌ | 聚合 oh-my-zsh、plugins，并预生成 atuin/starship plugin | plugin bundle 与预生成 shell integration 是产品 | — | `packages/zsh-plugins/` |
 | `lame` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | decoder archive 遗漏 mpg123 私有依赖；保留 encoder | stock static decoder 链接及 FFmpeg artifact 通过后恢复 | — | `packages/regression/lame/` |
+| `tsgolint` | 📌 源码版本 + 🩹 | ✅ | 与 Linux 共用；unstable 仍为 7.0.2006，而同一 channel 的 `oxlint` 1.99.0 要求 >= 7.0.2008，旧版遇到新增规则和选项会 panic；改用 `oxlint` 锁定的 7.0.2008 并补上其新增的上游 patch | stock `tsgolint` 满足所接入 `oxlint` 的版本要求且其 type-aware 测试通过后删除 | — | `packages/regression/tsgolint/` |

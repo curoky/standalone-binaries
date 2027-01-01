@@ -18,6 +18,15 @@ let
   ncdu = pkgsStatic.callPackage ./regression/ncdu { nativePkgs = pkgs; };
   nil = pkgsStatic.callPackage ./regression/nil { };
   restic = (if system == "aarch64-darwin" then pkgs else pkgsStatic).callPackage ./restic { };
+  oxfmt = pkgsStatic.callPackage ./oxc { upstream = pkgsStatic.oxfmt; };
+  oxlint = pkgsStatic.callPackage ./oxc {
+    upstream = pkgsStatic.oxlint;
+    # Type-aware tests run tsgolint from PATH; use the version released here.
+    nativeCheckInputs = [ (pkgs.callPackage ./regression/tsgolint { }) ];
+  };
+  tsgolint =
+    (if system == "aarch64-darwin" then pkgs else pkgsStatic).callPackage ./regression/tsgolint
+      { };
   rumdl = pkgsStatic.callPackage ./regression/rumdl { };
   pkgsWithGraphite2 = import ./regression/graphite2 {
     inherit pkgsStatic;
@@ -69,10 +78,11 @@ let
 
     # Rust.
     inherit hurl;
+    inherit oxfmt oxlint;
     inherit rumdl;
 
     # Go.
-    inherit restic;
+    inherit restic tsgolint;
 
     # Zig.
     inherit ncdu;
@@ -262,8 +272,11 @@ if system == "aarch64-linux" then
       libheif
       ncdu
       nil
+      oxfmt
+      oxlint
       restic
       rumdl
+      tsgolint
       ;
     inherit (linux)
       execline

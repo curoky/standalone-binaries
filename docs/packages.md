@@ -18,6 +18,9 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 `gnupg` 使用上游 `gnupgMinimal`，仅附带 `gpg`，不附带 `gpg-agent`、`pinentry` 或
 `dirmngr`；可独立执行公钥导入、加密和验签，不提供自包含的私钥签名与解密能力。
 `nil` 的两个 Linux 版本默认从 `PATH` 查找另行安装的 `nixfmt`，无需额外 LSP formatter 配置。
+`oxlint` 和 `oxfmt` 是纯 Rust CLI，不需要 Node.js；`oxlint` 会静默忽略 JS plugin 配置，
+`oxfmt` 不处理 MDX、Svelte、Astro 等仍由 Prettier 格式化的语言。
+`oxlint --type-aware` 需另装 `tsgolint`，并确保其在 `PATH` 中。
 `pixi` 使用解包后的上游二进制，默认采用 `rustls` 内置 `webpki` 根证书（如需系统或自定义 CA，
 可设置 `PIXI_TLS_ROOT_CERTS=system` 或 `SSL_CERT_FILE`）；静态 musl 版本通过外部命令回退探测 `__glibc` 与 GPU 虚拟包。
 `restic` 的 SFTP、Rclone 后端和 Linux FUSE 挂载分别从 `PATH` 查找 `ssh`、`rclone` 和 `fusermount3`。
@@ -155,6 +158,8 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `openssl` | 🩹 | ✅ | ✅ |
 | `oras` | ✅ | ✅ | ✅ |
 | `osv-scanner` | ✅ | ✅ | ✅ |
+| `oxfmt` | 🩹 | 🩹 | 🩹 |
+| `oxlint` | 🩹 | 🩹 | 🩹 |
 | `parallel` | 🩹 | — | 🩹 |
 | `patchelf` | ✅ 📌 | — | ✅ |
 | `perl` | 🩹 | — | 🩹 |
@@ -190,6 +195,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `tmux-plugins` | 🩹 | — | 🩹 |
 | `tokei` | ✅ | ✅ | ✅ |
 | `tree` | ✅ | ✅ | ✅ |
+| `tsgolint` | 🩹 | 🩹 | 🩹 |
 | `ty` | ✅ | — | ✅ |
 | `typescript` | ✅ | ✅ | ✅ |
 | `tzdata` | ✅ | ✅ | ✅ |

@@ -48,6 +48,8 @@ let
         "libheif"
         "ncdu"
         "nil"
+        "oxfmt"
+        "oxlint"
         "restic"
         "rumdl"
         "s6"
@@ -57,6 +59,7 @@ let
         "s6-networking"
         "s6-portable-utils"
         "s6-rc"
+        "tsgolint"
       ];
     };
     testDisjointSources = {

@@ -69,6 +69,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `nil` | 🩹 formatter 路径 | ✅ | nixpkgs 在编译期嵌入 nixfmt store 路径；清除该变量以恢复上游 PATH 默认值，nixfmt 仍需分别安装 | stock 默认 formatter 不依赖 store 路径，搬迁后的默认与显式配置格式化均通过后删除 | c4761e97a7a1 | `packages/regression/nil/`, `packages/default.nix` |
 | `openssh_gssapi` | 🩹 + 📦 本地 | ❌ | 相对定位 helpers + 关预认证 sandbox（QEMU 拒 seccomp） | 可搬运 helper 定位与跨架构 SSH 必须保留 | — | `packages/openssh_gssapi/` |
 | `openssl` | 🩹 + 📦 本地 | 🟡 | c_rehash 的 binary wrapper 动态链接并硬编码 store 入口；打包 etc 配置，独立 shell 脚本以相对入口运行 openssl/rehash | stock wrapper 静态链接且能搬迁定位 openssl 与默认配置后删除包装 | cdaea047fcab | `packages/openssl/` |
+| `oxfmt` / `oxlint` | 📦 本地 | ❌ | nixpkgs 构建 npm 版（Node.js wrapper + N-API addon）；改为编译上游 GitHub release 同款纯 Rust CLI，版本、源码和 vendor 依赖沿用 nixpkgs | 不依赖 Node.js 的单文件 CLI 是产品边界 | — | `packages/oxc/` |
 | `pkgconf` | 📦 本地 | ❌ | 使用 unwrapped 入口避开 Nix cross wrapper；Linux 使用 Meson 参数设置 /usr、/usr/local 搜索目录与 personality 路径 | unwrapped 入口与 FHS 搜索目录是 standalone 产品配置 | — | `packages/pkgconf/` |
 | `poppler` | 🩹 + 📦 本地 | 🟡 | minimal CLI 避开 NSS/p11-kit，并补齐私有静态链接库；保留相对字体/数据包装，Linux 已恢复 OpenJPEG 与完整 checks | 静态链接修正逐项回归；minimal CLI profile 保留；可搬运资源打包保留 | cdaea047fcab | `packages/poppler/` |
 | `parallel` | 📦 本地 | ❌ | 多入口 sibling Perl wrappers | runtime packaging 必须保留 | — | `packages/perlPackages/parallel.nix` |
@@ -122,4 +123,5 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `potrace` (imagemagick 内部) | 🩹 内部依赖 | ✅ | cross getopt probe 误用不兼容 GCC 16 的 bundled getopt | stock 正确使用 musl getopt_long 且 ImageMagick artifact 通过后删除 | c4761e97a7a1 | `packages/imagemagick/linux.nix` |
 | `soxr` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | OpenMP 静态 metadata 遗漏 libgomp；暂禁 OpenMP | stock 私有链接依赖完整且 FFmpeg artifact 通过后恢复 | cdaea047fcab | `packages/regression/ffmpeg/linux.nix` |
 | `svt-av1` (ffmpeg 内部) | 🩹 内部依赖 | ✅ | LTO archive 无法通过 FFmpeg static link probe | stock LTO archive 可正确链接且 FFmpeg artifact 通过后恢复 | cdaea047fcab | `packages/regression/ffmpeg/linux.nix` |
+| `tsgolint` | 📌 源码版本 + 🩹 | ✅ | unstable 仍为 7.0.2006，而同一 channel 的 `oxlint` 1.99.0 要求 >= 7.0.2008，旧版遇到新增规则和选项会 panic；改用 `oxlint` 锁定的 7.0.2008 并补上其新增的上游 patch | stock `tsgolint` 满足所接入 `oxlint` 的版本要求且其 type-aware 测试通过后删除 | c4761e97a7a1 | `packages/regression/tsgolint/` |
 | `x265` (ffmpeg/libheif 内部) | 🩹 内部依赖 | ✅ | stock postInstall 删除 static archive；共享 producer 按消费方保留 8-bit（FFmpeg）或 10/12-bit（libheif）archives | stock 安装 static archive 且 FFmpeg/libheif artifact 通过后删除 | c4761e97a7a1 | `packages/regression/x265/` |

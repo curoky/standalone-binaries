@@ -31,12 +31,19 @@ wrapper。Hurl 二进制来自 stock nixpkgs 静态包。
 清除编译期 formatter store 路径，恢复默认从 PATH 查找另行安装的 nixfmt，并执行同一
 LSP 回归测试。不启用公共 producer overlay；删除条件见 [Linux 回归表](linux.md)。
 
+`oxfmt` 与 `oxlint` 和 x86_64 共用 [`packages/oxc/`](../../packages/oxc/)：
+编译上游纯 Rust CLI，不使用 stock 的 Node.js wrapper。保留理由见 [Linux 回归表](linux.md)。
+
 `restic` 与 x86_64 共用 [`packages/restic/`](../../packages/restic/)：
 保留 CLI 从 PATH 查找 SFTP、Rclone 与 FUSE helper 的行为。删除条件见 [Linux 回归表](linux.md)。
 
 `rumdl` 与 x86_64 共用 [`packages/regression/rumdl/`](../../packages/regression/rumdl/)：
 仅在 `preCheck` 追加 `buildPackages.stdenv.cc/bin` 到 `PATH`，避免 LSP code-block 测试调用
 host `rustc` 时找不到无前缀 `cc`。不启用公共 producer overlay；删除条件见 [Linux 回归表](linux.md)。
+
+`tsgolint` 与 x86_64 共用
+[`packages/regression/tsgolint/`](../../packages/regression/tsgolint/) 的版本升级，
+以满足 `oxlint` 的版本要求。删除条件见 [Linux 回归表](linux.md)。
 
 `execline` 和 `s6` 全套工具与 x86_64 共用 [`packages/s6Packages/`](../../packages/s6Packages/)
 的路径修正、`s6-linux-init` 模板包装和 [Skaware scope](../../packages/regression/skaware-build-tools/)
