@@ -175,6 +175,8 @@
   biome = {
     platforms = [ "x86_64-linux" ];
   };
+  cargo-deny = { };
+  cargo-nextest = { };
   dprint = { };
   eza = {
     platforms = [
@@ -195,6 +197,7 @@
       version = "26.11";
     };
   };
+  maturin = { };
   mcfly = { };
   miniserve = { };
   pixi = {
@@ -550,6 +553,11 @@
       isStatic = false;
     };
   };
+  goreleaser = {
+    "aarch64-darwin" = {
+      isStatic = false;
+    };
+  };
   gost = {
     "aarch64-darwin" = {
       isStatic = false;
@@ -565,6 +573,11 @@
       "x86_64-linux"
       "aarch64-darwin"
     ];
+    "aarch64-darwin" = {
+      isStatic = false;
+    };
+  };
+  govulncheck = {
     "aarch64-darwin" = {
       isStatic = false;
     };
@@ -585,6 +598,11 @@
     isStatic = false;
   };
   oras = {
+    "aarch64-darwin" = {
+      isStatic = false;
+    };
+  };
+  osv-scanner = {
     "aarch64-darwin" = {
       isStatic = false;
     };
@@ -614,6 +632,12 @@
       isStatic = false;
     };
   };
+  typescript_7 = {
+    alias = "typescript";
+    "aarch64-darwin" = {
+      isStatic = false;
+    };
+  };
   yq-go = {
     alias = "yq";
   };
@@ -622,6 +646,9 @@
       isStatic = false;
     };
   };
+
+  # swift pkgs
+  swiftlint = { };
 
   # llvm pkgs
   lld_18 = {

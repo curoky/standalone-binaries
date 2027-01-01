@@ -21,6 +21,9 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 `pixi` 使用解包后的上游二进制，默认采用 `rustls` 内置 `webpki` 根证书（如需系统或自定义 CA，
 可设置 `PIXI_TLS_ROOT_CERTS=system` 或 `SSL_CERT_FILE`）；静态 musl 版本通过外部命令回退探测 `__glibc` 与 GPU 虚拟包。
 `restic` 的 SFTP、Rclone 后端和 Linux FUSE 挂载分别从 `PATH` 查找 `ssh`、`rclone` 和 `fusermount3`。
+`swiftlint` 的 Linux 版本是上游预编译的 musl 静态二进制，不含 SourceKit，
+会跳过依赖它的规则。
+`typescript` 是 Go 实现的 TypeScript 7，提供 `tsc`。
 `yq` 是 mikefarah/yq 的 Go 版，对应 nixpkgs `yq-go`，不是 Python/jq wrapper 版。
 `zsh` 提供 PTY、文件属性与内容读取、PCRE、FD 等待和函数性能分析模块；Linux 版本
 将这些模块静态内建，支持 `zsh-autosuggestions` 的 `completion` 策略、Oh My Zsh 的
@@ -48,6 +51,8 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `buildifier` | ✅ | ✅ | ✅ |
 | `bzip2` | ✅ | ✅ | ✅ |
 | `cacert` | ✅ | ✅ | ✅ |
+| `cargo-deny` | ✅ | ✅ | ✅ |
+| `cargo-nextest` | ✅ | ✅ | ✅ |
 | `cloc` | 🩹 | — | 🩹 |
 | `cloudflared` | ✅ | ✅ | ✅ |
 | `cmake` | ✅ | ✅ | — |
@@ -100,9 +105,11 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `golangci-lint` | ✅ | ✅ | ✅ |
 | `gomodifytags` | ✅ | ✅ | ✅ |
 | `gopls` | ✅ | ✅ | ✅ |
+| `goreleaser` | ✅ | ✅ | ✅ |
 | `gost` | ✅ | ✅ | ✅ |
 | `gotests` | ✅ | ✅ | ✅ |
 | `gotools` | ✅ | — | ✅ |
+| `govulncheck` | ✅ | ✅ | ✅ |
 | `graphviz` | 🩹 | — | — |
 | `gzip` | ✅ | ✅ | ✅ |
 | `hurl` | 🩹 | 🩹 | 🩹 |
@@ -130,6 +137,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `m4` | ✅ | ✅ | ✅ |
 | `makeself` | 🩹 | — | 🩹 |
 | `man` | ✅ | ✅ | — |
+| `maturin` | ✅ | ✅ | ✅ |
 | `mcfly` | ✅ | ✅ | ✅ |
 | `miniserve` | ✅ | ✅ | ✅ |
 | `mise` | 🩹 | — | — |
@@ -146,6 +154,7 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `openssh_gssapi` | 🩹 | — | — |
 | `openssl` | 🩹 | ✅ | ✅ |
 | `oras` | ✅ | ✅ | ✅ |
+| `osv-scanner` | ✅ | ✅ | ✅ |
 | `parallel` | 🩹 | — | 🩹 |
 | `patchelf` | ✅ 📌 | — | ✅ |
 | `perl` | 🩹 | — | 🩹 |
@@ -175,12 +184,14 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 | `starship` | ✅ | ✅ | ✅ |
 | `sudo` | 🩹 | — | — |
 | `supercronic` | ✅ | ✅ | ✅ |
+| `swiftlint` | ✅ | ✅ | ✅ |
 | `tesseract` | 🩹 | — | 🩹 |
 | `tmux` | ✅ | ✅ | — |
 | `tmux-plugins` | 🩹 | — | 🩹 |
 | `tokei` | ✅ | ✅ | ✅ |
 | `tree` | ✅ | ✅ | ✅ |
 | `ty` | ✅ | — | ✅ |
+| `typescript` | ✅ | ✅ | ✅ |
 | `tzdata` | ✅ | ✅ | ✅ |
 | `unzip` | ✅ | ✅ | ✅ |
 | `util-linux` | 🩹 | ✅ | ✅ |
