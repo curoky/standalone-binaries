@@ -10,7 +10,8 @@
 - `oxlint` 与 `oxfmt` 发布纯 Rust CLI，不含依赖 Node.js 的 JS plugin 和
   Prettier 语言支持。
 - PostgreSQL 发布 `psql` client；不恢复 server、扩展或无关开发工具。
-- `clang-tools-*` 只提取 `clang-format`，按主版本命名为 `clang-format-<major>`。
+- `clang-tools-*` 只提取 `clang-format`、`clang-tidy` 和后者所需的 builtin headers，
+  可执行文件按主版本命名为 `clang-format-<major>`、`clang-tidy-<major>`。
   多版本工具、runtime、插件和数据包按各自输出发布，不能因为上游构建已修好就删除产品包装。
 
 ## Dynamic libraries

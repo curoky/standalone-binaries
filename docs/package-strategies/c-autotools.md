@@ -38,5 +38,6 @@ artifact validation 共同保证产物约束。
 
 ## 工具裁剪
 
-只发布产品需要的 output。例如 clang-tools 只提取 `clang-format`，PostgreSQL 只发布
-psql client。裁剪边界是产品契约，具体实现和版本以 `packages/` 与[回归清单](../regression/AGENTS.md)为准。
+只发布产品需要的 output。例如 clang-tools 只提取
+`clang-format` 和 `clang-tidy`，PostgreSQL 只发布 psql client。
+裁剪边界是产品契约，具体实现和版本以 `packages/` 与[回归清单](../regression/AGENTS.md)为准。

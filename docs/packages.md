@@ -218,7 +218,10 @@ macOS 仅支持 Apple Silicon；具体发布策略见[发布模型](release-mode
 
 ## Linux only
 
-`clang-tools-<major>` 提供 `clang-format-<major>`，可同时安装多个版本。
+`clang-tools-<major>` 提供 `clang-format-<major>` 和 `clang-tidy-<major>`，
+可同时安装多个版本。
+`clang-tidy` 随包携带 Clang builtin headers，标准库和系统头文件仍由项目的
+compiler 配置提供。
 
 `monit` 保留 TLS 和 IPv6，不启用 PAM。在配置里设置 `set daemon <seconds>` 后，
 可用 `monit -I -c <monitrc>` 前台运行，由 s6 等外部服务管理器监督。
