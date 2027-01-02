@@ -1,51 +1,31 @@
-# curl — bundled, relocatable CA certificates.
+# curl — standalone binary with embedded CA bundle.
 #
 # Why local:
-# 1. Stock curl builds successfully, but its TLS verification depends on a host
-#    CA location or on the Nix store path of the certificate package.
-# 2. A moved artifact can assume neither path exists.
-# 3. Copy the CA bundle into the package and wrap curl with a `--cacert` path
-#    derived from the executable's installed location.
+# 1. Stock curl relies on host CA paths or Nix store paths that cannot be
+#    assumed after relocating the artifact.
+# 2. Embedding the Mozilla CA bundle at build time (`--with-ca-embed`) keeps
+#    curl a single native binary with no wrapper script, preserving native
+#    CLI semantics (`-q`/`--disable`, `--next`, `--cacert`/`--capath`,
+#    `.curlrc`, and `CURL_CA_BUNDLE`/`SSL_CERT_FILE`/`SSL_CERT_DIR`).
+# 3. Disable compile-time default CA file/path detection on Linux (already
+#    disabled on Darwin) so `--capath`/`SSL_CERT_DIR` never fails trying to
+#    open a missing host bundle.
 #
 # This is permanent standalone packaging, not an upstream build workaround.
 {
   lib,
-  stdenv,
   curl,
   cacert,
-  writeText,
 }:
 
-let
-  wrapperScript = writeText "wrapper.sh" ''
-    #!/usr/bin/env bash
-
-    script_path="$(readlink -f "$0")"
-    root=$(cd "$(dirname "$script_path")" && pwd)/..
-
-    exec -a "$0" "$root/bin/_curl" --cacert $root/etc/curl/ca-bundle.crt "$@"
-  '';
-in
-
-stdenv.mkDerivation rec {
-  pname = "curl";
-  version = "1.0.0";
-
-  dontUnpack = true;
-
-  nativeBuildInputs = [ curl ];
-
-  installPhase = ''
-    mkdir -p $out
-    cp -r ${curl.bin}/bin/ $out/bin
-    cp -r ${curl.dev}/share $out/share
-
-    mkdir -p $out/etc/curl/
-    cp ${cacert}/etc/ssl/certs/ca-bundle.crt $out/etc/curl/ca-bundle.crt
-
-    chmod +w $out/bin/
-    mv $out/bin/curl $out/bin/_curl
-    cp ${wrapperScript} $out/bin/curl
-    chmod +x $out/bin/curl
-  '';
-}
+curl.overrideAttrs (old: {
+  configureFlags =
+    (old.configureFlags or [ ])
+    ++ [
+      "--with-ca-embed=${cacert}/etc/ssl/certs/ca-bundle.crt"
+    ]
+    ++ lib.optionals (!curl.stdenv.hostPlatform.isDarwin) [
+      "--without-ca-bundle"
+      "--without-ca-path"
+    ];
+})

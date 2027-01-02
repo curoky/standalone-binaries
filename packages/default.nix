@@ -60,7 +60,7 @@ let
     # C / autotools.
     autoconf = pkgsStatic.callPackage ./autoconf { };
     automake = pkgsStatic.callPackage ./automake { };
-    curl = pkgsStatic.callPackage ./curl { };
+    curl = lib.getOutput "bin" (pkgsStatic.callPackage ./curl { });
     file = pkgsStatic.callPackage ./file { };
     ghostscript = pkgsStatic.callPackage ./regression/ghostscript { };
     inherit jbig2enc;

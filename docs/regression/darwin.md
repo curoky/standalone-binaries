@@ -19,7 +19,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `graphite2-build-python` | 🩹 共享 producer scope | ✅ | ImageMagick、Poppler 的组合 build-only Python 环境丢失 splice metadata，显式使用 native Python 避开 broken static Python；native-input 门禁保留 | stock 正确选择 build-platform Python 后删除 override | — | `packages/regression/graphite2/`, `packages/default.nix` |
 | `cloc` | 📦 本地 | ❌ | sibling Perl 与模块 bundling；禁用 install check | 同级 runtime packaging 与沙箱内不可运行的 check 边界保留 | — | `packages/perlPackages/cloc.nix` |
 | `colima` | 📌 `26.11` + 📦 native selection | ✅ | Darwin native；unstable Clang 23.1.7 编译 `krunkit` -> `gfxstream` 0.1.2 的 `MacNative.m` 失败，`26.11` 提供同版本 0.10.3 与 Clang 21.1.8；Go 资源仍含 store 引用 | unstable stock `pkgs.colima`（含 `krunkit`/`gfxstream`）通过完整 artifact 后删除 pin；资源路径 portable 后恢复静态默认；resolver 独立回归 | cdaea047fcab | `packages/upstream.nix`, `cmd/artifact/normalize.go`, `cmd/artifact/binary.go` |
-| `curl` | 📦 本地 | ❌ | 内置 CA bundle 与相对路径 wrapper | 自包含证书定位是 packaging | — | `packages/curl/` |
+| `curl` | 📦 本地 | ❌ | 编译期通过 `--with-ca-embed` 内嵌 CA bundle，无需 wrapper | 自包含证书定位是 packaging | — | `packages/curl/` |
 | `dav1d` (imagemagick 内部) | 🩹 内部依赖 | ✅ | 局部 cross file 保留标准 aarch64 CPU family；当前公共生成器已更正 CPU 映射，但尚未在 Darwin 完成移除验证 | nixpkgs cross file 直接生成 `aarch64`，且 ImageMagick 完整 artifact 通过后删除 override | 7fd4004d0511 | `packages/imagemagick/darwin.nix` |
 | `docker-buildx` | 📦 native selection | ✅ | native 绕过 static Go 缺 libresolv；resolver 由 artifact 修正 | `pkgsStatic` 可构建并 portable 后恢复默认 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go` |
 | `docker-compose` | 📦 native selection | ✅ | darwin native（pkgsStatic Go 缺 libresolv） | `pkgsStatic` 可构建并满足 portability 后恢复默认 | 624af665418d | `packages/upstream.nix` |

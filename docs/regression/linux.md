@@ -37,7 +37,7 @@ Podman 的 rootful systemd 与 rootless s6 packaging 产品边界分别见
 | `cmake_4_1_2` | 📌 源码版本 + 🩹 | 🟡 | BUILD_TESTING=false 避开静态 CRT 的 shared-module 重定位失败；版本化 output、--no-system-libs 与禁用 OpenSSL/curses 是产品选择 | 上游支持静态 shared-module tests 后删除检查修正 | cdaea047fcab | `packages/cmake/4_1_2/` |
 | `copyparty` | 📦 本地 | ❌ | 纯 Python + sibling runtime + 功能裁剪 | sibling runtime、依赖裁剪和功能边界属 packaging | — | `packages/pythonPackages/copyparty.nix` |
 | `crun` | 🩹 Podman 内部依赖 | 🟡 | 静态依赖裁剪避开 elfutils/systemd，namespace/cgroup checks 在 cross sandbox 中仍失败；Python bindings 使用上游默认值 | 逐项恢复 features/checks，保持 musl-static | cdaea047fcab | `packages/regression/crun/` |
-| `curl` | 📦 本地 | ❌ | 内置 CA bundle 与相对路径 wrapper | 自包含证书定位是 packaging | — | `packages/curl/` |
+| `curl` | 📦 本地 | ❌ | 编译期通过 `--with-ca-embed` 内嵌 CA bundle 并关闭默认宿主 CA 路径，无需 wrapper | 自包含证书定位是 packaging | — | `packages/curl/` |
 | `dool` | 📦 本地 | ❌ | Python sibling runtime wrapper，默认追加 `--bytes` | runtime 与产品默认行为必须保留 | — | `packages/pythonPackages/dool.nix` |
 | `execline` | 🩹 本地 | 🟡 | 去 baked prefix patch | 输出无 store 路径 | cdaea047fcab | `packages/s6Packages/execline.nix` |
 | `exiftool` | 📦 本地 | ❌ | sibling Perl wrapper 与模块 bundling 使 install check 在构建沙箱中不可运行 | runtime packaging 与对应的 check 边界必须保留 | — | `packages/perlPackages/` |
