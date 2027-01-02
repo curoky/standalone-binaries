@@ -11,6 +11,10 @@
 `hurl` 与 x86_64 共用 [`packages/hurl/`](../../packages/hurl/) 的 CA bundle 和相对路径
 wrapper。Hurl 二进制来自 stock nixpkgs 静态包。
 
+`jbig2enc` 与 x86_64 共用 [`packages/regression/jbig2enc/`](../../packages/regression/jbig2enc/)：
+置空 `python3`、移除辅助脚本 `jbig2topdf.py`，并通过 `pkg-config --static --libs lept`
+补齐 `leptonica` 静态传递库。不启用公共 producer overlay；删除条件见 [Linux 回归表](linux.md)。
+
 `libavif` 与 x86_64 共用 [`packages/regression/libavif/`](../../packages/regression/libavif/)：
 在静态构建下屏蔽 `libyuv` 共享目标，关闭 `libavif` 的 `BUILD_SHARED_LIBS` 与
 `gdk-pixbuf` 插件及相应 `postInstall`/`postFixup`。不启用公共 producer overlay；

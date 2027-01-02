@@ -44,6 +44,7 @@ let
       expected = [
         "execline"
         "hurl"
+        "jbig2enc"
         "libavif"
         "libheif"
         "ncdu"

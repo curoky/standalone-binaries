@@ -13,6 +13,7 @@ let
   gpgme = pkgsStatic.callPackage ./regression/gpgme { };
   inherit (pkgsStatic) aardvark-dns;
   hurl = pkgs.callPackage ./hurl { inherit (pkgsStatic) hurl libiconvReal openssl; };
+  jbig2enc = pkgsStatic.callPackage ./regression/jbig2enc { };
   libavif = pkgsStatic.callPackage ./regression/libavif { };
   libheif = lib.getOutput "bin" (pkgsStatic.callPackage ./regression/libheif { });
   ncdu = pkgsStatic.callPackage ./regression/ncdu { nativePkgs = pkgs; };
@@ -62,6 +63,7 @@ let
     curl = pkgsStatic.callPackage ./curl { };
     file = pkgsStatic.callPackage ./file { };
     ghostscript = pkgsStatic.callPackage ./regression/ghostscript { };
+    inherit jbig2enc;
     inherit libavif;
     inherit libheif;
     libjxl = lib.getOutput "bin" (pkgsStatic.callPackage ./regression/libjxl { });
@@ -269,6 +271,7 @@ if system == "aarch64-linux" then
   {
     inherit
       hurl
+      jbig2enc
       libavif
       libheif
       ncdu
