@@ -648,7 +648,12 @@
   };
 
   # swift pkgs
-  swiftlint = { };
+  swiftlint = {
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
+  };
 
   # llvm pkgs
   lld_18 = {

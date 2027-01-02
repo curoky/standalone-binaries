@@ -236,6 +236,7 @@ let
       nativePkgs = pkgs;
     };
     smartmontools = pkgsStatic.callPackage ./smartmontools/darwin.nix { nativePkgs = pkgs; };
+    swiftlint = pkgs.callPackage ./regression/swiftlint/darwin.nix { };
     tesseract = pkgsStatic.callPackage ./tesseract/darwin.nix {
       darwinLibiconv = pkgsStatic.darwin.libiconv.dev;
       nmedit = "${pkgs.cctools}/bin/nmedit";

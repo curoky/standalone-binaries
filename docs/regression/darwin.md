@@ -65,6 +65,7 @@ Go/CGO 公共 resolver workaround 的原因、门禁和回归步骤由
 | `rumdl` | 🩹 本地 | ✅ | Darwin `pkgsStatic` 仅暴露带 `arm64-apple-darwin-` 前缀的编译器，LSP code-block 测试调用 host `rustc` 编译临时 fixture 时找不到无前缀 `cc`；复用 `preCheck` 追加 `buildPackages.stdenv.cc/bin` 到 `PATH` | stock `pkgsStatic.rumdl` 无需额外 PATH 修正即通过全部 checks 与 artifact 校验后删除 | cdaea047fcab | `packages/regression/rumdl/`, `packages/default.nix` |
 | `smartmontools` | 🩹 本地 | 🟡 | 关外部 drive DB + native autoreconfHook/hostname（避 static Perl） | static Perl 修复后删 build-tool override；CLI 配置保留 | dc5d91f84032 | `packages/smartmontools/darwin.nix` |
 | `supercronic` | 📦 native selection | ✅ | native；resolver 由 artifact 修正 | `pkgsStatic` 可构建并 portable 后恢复默认 | dc5d91f84032 | `packages/upstream.nix`, `cmd/artifact/binary.go` |
+| `swiftlint` | 🩹 本地 | ✅ | 上游预编译二进制带有 `/usr/lib/swift` 和构建机 Xcode 目录的 `LC_RPATH`；其依赖均为系统库绝对路径，删除全部 rpath 并由 cctools 重新 ad-hoc 签名 | stock `swiftlint` 直接通过 Mach-O/签名 artifact 校验后删除 | c4761e97a7a1 | `packages/regression/swiftlint/` |
 | `tesseract` | 🩹 + 📦 本地 | 🟡 | 去 training-only Pango 避免 static GLib 配置失败；同时链接 GNU/Apple iconv ABI 时仅隐藏 Apple archive 内重复的 `__libiconv_version`；相对路径 runtime 内置 `tessdata_best` 的 `eng`/`chi_sim`/`chi_tra`/`osd`，其他模型由外部 `TESSDATA_PREFIX` 提供 | static GLib/Pango 可构建且 iconv ABI 冲突消失后删 override；保留 Darwin runtime packaging | e12c65a91594 | `packages/tesseract/darwin.nix` |
 | `tmux-plugins` | 📦 本地 | ❌ | 独立发布 `.tmux.conf` 数据 | 数据 bundle 是产品 | — | `packages/tmux-plugins/` |
 | `vim` | 📦 本地 | ❌ | wrapper 相对设置 `VIMRUNTIME` | 可搬运 runtime 定位必须保留 | — | `packages/vim/` |
